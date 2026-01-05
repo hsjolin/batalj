@@ -1,0 +1,12 @@
+export const baseUri = "/api/v1";
+export const host = import.meta.env.DEV
+    ? "http://localhost:3000"
+    : "";
+
+export function assureResponse(res) {
+  if (res.status >= 200 && res.status <= 299) {
+    return;
+  }
+
+  throw new Error(`Unexpected status code detected: ${res.status}`);
+}
