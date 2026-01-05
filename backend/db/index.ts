@@ -573,10 +573,19 @@ export async function getCompetitionStatistics(competitionId: string): Promise<C
 
                 if (!contactStatsMap.has(contactId)) {
                     // Get contact name
-                    const contact = await db.collection("contacts").findOne({ _id: result.contactId });
+                    const contact = await db.collection("contacts").findOne({ _id: new ObjectId(result.contactId) });
+                    console.log("Contact", contact, "Result", result);
+                    let contactName = 'Unknown';
+                    if (contact) {
+                        if (contact.first && contact.last) {
+                            contactName = `${contact.first} ${contact.last}`;
+                        } else {
+                            contactName = contact.first || contact.last || 'Namnlös';
+                        }
+                    }
                     contactStatsMap.set(contactId, {
                         contactId: result.contactId,
-                        contactName: contact ? `${contact.first} ${contact.last}` : 'Unknown',
+                        contactName,
                         totalPoints: 0,
                         activityResults: []
                     });

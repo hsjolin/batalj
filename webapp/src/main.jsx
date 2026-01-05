@@ -107,6 +107,11 @@ const router = createBrowserRouter([
         action: competitionAction,
         children: [
           {
+            index: true,
+            element: <CompetitionStatistics />,
+            loader: competitionStatisticsLoader
+          },
+          {
             path: "statistics",
             element: <CompetitionStatistics />,
             loader: competitionStatisticsLoader

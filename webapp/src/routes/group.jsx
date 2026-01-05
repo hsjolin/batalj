@@ -69,7 +69,7 @@ export default function Group() {
     const navigation = useNavigation();
     const params = useParams();
 
-    const { contacts, competitions, group, currentUser } = useLoaderData();
+    const { contacts, competitions, currentUser } = useLoaderData();
 
     const [showInviteModal, setShowInviteModal] = useState(false);
     const [inviteEmail, setInviteEmail] = useState("");
@@ -125,7 +125,6 @@ export default function Group() {
 
             <div id="sidebar" className={mobileMenuOpen ? 'mobile-open' : ''}>
                 <div id="group-header">
-                    <h2>{group.name}</h2>
                     <div id="user-controls">
                         <select
                             value={currentUser?.contactId || ""}
@@ -147,7 +146,6 @@ export default function Group() {
                                 </option>
                             ))}
                         </select>
-                        <button className="outlined" onClick={() => setShowInviteModal(true)}>Bjud in</button>
                     </div>
                 </div>
 
@@ -190,7 +188,7 @@ export default function Group() {
                         </button>
                         {showCompetitions && (
                             <div className="menu-section-content">
-                                {competitions.length ? (
+                                <Form method="post">
                                     <ul>
                                         {competitions.map(competition => (
                                             <li key={competition._id}>
@@ -208,15 +206,13 @@ export default function Group() {
                                                 </NavLink>
                                             </li>
                                         ))}
+                                        <li>
+                                            <button type="submit" name="intent" value="create-competition" className="text">
+                                                <span className="material-icons">add</span>
+                                                Ny tävling
+                                            </button>
+                                        </li>
                                     </ul>
-                                ) : (
-                                    <p className="empty-state">Inga tävlingar</p>
-                                )}
-                                <Form method="post">
-                                    <button type="submit" name="intent" value="create-competition" className="text">
-                                        <span className="material-icons">add</span>
-                                        Ny tävling
-                                    </button>
                                 </Form>
                             </div>
                         )}
@@ -255,16 +251,24 @@ export default function Group() {
                                                 </NavLink>
                                             </li>
                                         ))}
+                                        <li>
+                                            <Form method="post">
+                                                <button type="submit" name="intent" value="create-contact" className="text">
+                                                    <span className="material-icons">add</span>
+                                                    Ny kontakt
+                                                </button>
+                                            </Form>
+                                        </li>
+                                        <li>
+                                            <button className="text" onClick={() => setShowInviteModal(true)}>
+                                                <span className="material-icons">mail</span>
+                                                Bjud in
+                                            </button>
+                                        </li>
                                     </ul>
                                 ) : (
                                     <p className="empty-state">Inga kontakter</p>
                                 )}
-                                <Form method="post">
-                                    <button type="submit" name="intent" value="create-contact" className="text">
-                                        <span className="material-icons">add</span>
-                                        Ny kontakt
-                                    </button>
-                                </Form>
                             </div>
                         )}
                     </div>

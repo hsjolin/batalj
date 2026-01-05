@@ -1,66 +1,106 @@
 import { useLoaderData, useParams, Link } from "react-router-dom";
-import { getCompetitionStatistics } from "../api";
+import { getCompetitionStatistics, getCompetition } from "../api";
 
 export async function loader({ params }) {
-  const statistics = await getCompetitionStatistics(params.groupSlug, params.competitionId);
-  return { statistics };
+  const [statistics, competition] = await Promise.all([
+    getCompetitionStatistics(params.groupSlug, params.competitionId),
+    getCompetition(params.groupSlug, params.competitionId)
+  ]);
+  return { statistics, competition };
 }
 
 export default function CompetitionStatistics() {
-  const { statistics } = useLoaderData();
+  const { statistics, competition } = useLoaderData();
   const params = useParams();
 
   const sortedStats = [...statistics].sort((a, b) => b.totalPoints - a.totalPoints);
 
+  const getMedalIcon = (position) => {
+    if (position === 1) return '🥇';
+    if (position === 2) return '🥈';
+    if (position === 3) return '🥉';
+    return null;
+  };
+
   return (
     <div id="statistics">
-      <h1>Tävlingsstatistik</h1>
-      <Link to={`/group/${params.groupSlug}/competitions/${params.competitionId}`}>
-        ← Tillbaka till tävling
-      </Link>
+      <div className="statistics-header">
+        <span className="material-icons statistics-icon">emoji_events</span>
+        <h1>{competition.name}</h1>
+      </div>
 
       {sortedStats.length > 0 ? (
         <div>
-          <table>
-            <thead>
-              <tr>
-                <th>Placering</th>
-                <th>Namn</th>
-                <th>Poäng</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sortedStats.map((stat, index) => (
-                <tr key={stat.contactId}>
-                  <td>{index + 1}</td>
-                  <td>{stat.contactName}</td>
-                  <td>{stat.totalPoints}</td>
+          <div className="leaderboard">
+            <table className="statistics-table">
+              <thead>
+                <tr>
+                  <th className="placement-col">Placering</th>
+                  <th className="name-col">Namn</th>
+                  <th className="points-col">Poäng</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {sortedStats.map((stat, index) => {
+                  const position = index + 1;
+                  const medal = getMedalIcon(position);
+                  return (
+                    <tr key={stat.contactId} className={position <= 3 ? `top-${position}` : ''}>
+                      <td className="placement-col">
+                        {medal ? (
+                          <span className="medal">{medal}</span>
+                        ) : (
+                          <span className="position-number">{position}</span>
+                        )}
+                      </td>
+                      <td className="name-col">{stat.contactName}</td>
+                      <td className="points-col">
+                        <span className="points-badge">{stat.totalPoints}</span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
 
-          <h2>Aktivitetsresultat</h2>
-          {sortedStats.map(stat => (
-            <div key={stat.contactId} className="contact-activity-breakdown">
-              <h3>{stat.contactName}</h3>
-              {stat.activityResults && stat.activityResults.length > 0 ? (
-                <ul>
-                  {stat.activityResults.map((activity, idx) => (
-                    <li key={idx}>
-                      <strong>{activity.activityName}:</strong> Placering {activity.placement}
-                      ({activity.points} poäng)
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p>Inga aktivitetsresultat</p>
-              )}
+          <div className="activity-results-section">
+            <h2>
+              <span className="material-icons">sports_score</span>
+              Aktivitetsresultat
+            </h2>
+            <div className="activity-breakdown-grid">
+              {sortedStats.map(stat => (
+                <div key={stat.contactId} className="contact-activity-card">
+                  <h3>{stat.contactName}</h3>
+                  {stat.activityResults && stat.activityResults.length > 0 ? (
+                    <div className="activity-list">
+                      {stat.activityResults.map((activity, idx) => (
+                        <div key={idx} className="activity-item">
+                          <div className="activity-name">
+                            <span className="material-icons">sports_score</span>
+                            {activity.activityName}
+                          </div>
+                          <div className="activity-stats">
+                            <span className="placement">#{activity.placement}</span>
+                            <span className="points">{activity.points} p</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="no-results">Inga aktivitetsresultat</p>
+                  )}
+                </div>
+              ))}
             </div>
-          ))}
+          </div>
         </div>
       ) : (
-        <p>Ingen statistik tillgänglig än.</p>
+        <div className="empty-state">
+          <span className="material-icons">emoji_events</span>
+          <p>Ingen statistik tillgänglig än.</p>
+        </div>
       )}
     </div>
   );

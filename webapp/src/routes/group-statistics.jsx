@@ -1,43 +1,71 @@
-import { useLoaderData, useParams, Link } from "react-router-dom";
-import { getGroupStatistics } from "../api";
+import { useLoaderData } from "react-router-dom";
+import { getGroupStatistics, getGroup } from "../api";
 
 export async function loader({ params }) {
-  const statistics = await getGroupStatistics(params.groupSlug);
-  return { statistics };
+  const [statistics, group] = await Promise.all([
+    getGroupStatistics(params.groupSlug),
+    getGroup(params.groupSlug)
+  ]);
+  return { statistics, group };
 }
 
 export default function GroupStatistics() {
-  const { statistics } = useLoaderData();
-  const params = useParams();
+  const { statistics, group } = useLoaderData();
 
   const sortedStats = [...statistics].sort((a, b) => b.totalPoints - a.totalPoints);
 
+  const getMedalIcon = (position) => {
+    if (position === 1) return '🥇';
+    if (position === 2) return '🥈';
+    if (position === 3) return '🥉';
+    return null;
+  };
+
   return (
     <div id="statistics">
-      <h1>Gruppstatistik</h1>
-      <Link to={`/group/${params.groupSlug}`}>← Tillbaka till grupp</Link>
+      <div className="statistics-header">
+        <span className="material-icons statistics-icon">emoji_events</span>
+        <h1>{group.name}</h1>
+      </div>
 
       {sortedStats.length > 0 ? (
-        <table>
-          <thead>
-            <tr>
-              <th>Placering</th>
-              <th>Namn</th>
-              <th>Totala poäng</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sortedStats.map((stat, index) => (
-              <tr key={stat.contactId}>
-                <td>{index + 1}</td>
-                <td>{stat.contactName}</td>
-                <td>{stat.totalPoints}</td>
+        <div className="leaderboard">
+          <table className="statistics-table">
+            <thead>
+              <tr>
+                <th className="placement-col">Placering</th>
+                <th className="name-col">Namn</th>
+                <th className="points-col">Totala poäng</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {sortedStats.map((stat, index) => {
+                const position = index + 1;
+                const medal = getMedalIcon(position);
+                return (
+                  <tr key={stat.contactId} className={position <= 3 ? `top-${position}` : ''}>
+                    <td className="placement-col">
+                      {medal ? (
+                        <span className="medal">{medal}</span>
+                      ) : (
+                        <span className="position-number">{position}</span>
+                      )}
+                    </td>
+                    <td className="name-col">{stat.contactName}</td>
+                    <td className="points-col">
+                      <span className="points-badge">{stat.totalPoints}</span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       ) : (
-        <p>Ingen statistik tillgänglig än.</p>
+        <div className="empty-state">
+          <span className="material-icons">emoji_events</span>
+          <p>Ingen statistik tillgänglig än.</p>
+        </div>
       )}
     </div>
   );
