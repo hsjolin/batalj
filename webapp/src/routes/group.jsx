@@ -74,6 +74,9 @@ export default function Group() {
     const [showInviteModal, setShowInviteModal] = useState(false);
     const [inviteEmail, setInviteEmail] = useState("");
     const [inviteSent, setInviteSent] = useState(false);
+    const [showCompetitions, setShowCompetitions] = useState(true);
+    const [showContacts, setShowContacts] = useState(false);
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
     const revalidator = useRevalidator();
     useEffect(() => {
@@ -110,7 +113,17 @@ export default function Group() {
 
     return (
         <>
-            <div id="sidebar">
+            {/* Mobile hamburger button */}
+            <button
+                className="mobile-menu-toggle"
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                aria-label="Meny">
+                <span className="material-icons">
+                    {mobileMenuOpen ? 'close' : 'menu'}
+                </span>
+            </button>
+
+            <div id="sidebar" className={mobileMenuOpen ? 'mobile-open' : ''}>
                 <div id="group-header">
                     <h2>{group.name}</h2>
                     <div id="user-controls">
@@ -134,14 +147,13 @@ export default function Group() {
                                 </option>
                             ))}
                         </select>
-                        <button onClick={() => setShowInviteModal(true)}>Bjud in</button>
-                        <NavLink to="statistics">Statistik</NavLink>
+                        <button className="outlined" onClick={() => setShowInviteModal(true)}>Bjud in</button>
                     </div>
                 </div>
 
                 {showInviteModal && (
-                    <div className="modal">
-                        <div className="modal-content">
+                    <div className="modal" onClick={() => setShowInviteModal(false)}>
+                        <div className="modal-content card" onClick={(e) => e.stopPropagation()}>
                             <h3>Bjud in via e-post</h3>
                             {inviteSent ? (
                                 <p>Inbjudan skickad!</p>
@@ -154,9 +166,9 @@ export default function Group() {
                                         onChange={(e) => setInviteEmail(e.target.value)}
                                         required
                                     />
-                                    <div>
+                                    <div className="button-group">
                                         <button type="submit">Skicka</button>
-                                        <button type="button" onClick={() => setShowInviteModal(false)}>Avbryt</button>
+                                        <button type="button" className="outlined" onClick={() => setShowInviteModal(false)}>Avbryt</button>
                                     </div>
                                 </form>
                             )}
@@ -165,71 +177,98 @@ export default function Group() {
                 )}
 
                 <nav>
-                    {competitions.length ? (
-                        <ul>
-                            {competitions.map(competition => (
-                                <li key={competition._id}>
-                                    <NavLink
-                                        to={`competitions/${competition._id}`}
-                                        className={({ isActive, isPending }) =>
-                                            isActive
-                                                ? "active"
-                                                : isPending
-                                                    ? "pending"
-                                                    : ""}>
-                                        {competition.name
-                                            ? <>{competition.name}</>
-                                            : <i>Tävling utan namn</i>}{" "}
-                                    </NavLink>
-                                </li>
-                            ))}
-                        </ul>
-                    ) : (
-                        <p>
-                            Inga tävlingar 🤷‍♂️
-                        </p>
-                    )}
+                    {/* Competitions section */}
+                    <div className="menu-section">
+                        <button
+                            className="menu-section-header"
+                            onClick={() => setShowCompetitions(!showCompetitions)}>
+                            <span className="material-icons">
+                                {showCompetitions ? 'expand_more' : 'chevron_right'}
+                            </span>
+                            <span>Tävlingar</span>
+                            <span className="badge">{competitions.length}</span>
+                        </button>
+                        {showCompetitions && (
+                            <div className="menu-section-content">
+                                {competitions.length ? (
+                                    <ul>
+                                        {competitions.map(competition => (
+                                            <li key={competition._id}>
+                                                <NavLink
+                                                    to={`competitions/${competition._id}`}
+                                                    className={({ isActive, isPending }) =>
+                                                        isActive
+                                                            ? "active"
+                                                            : isPending
+                                                                ? "pending"
+                                                                : ""}
+                                                    onClick={() => setMobileMenuOpen(false)}>
+                                                    <span className="material-icons">emoji_events</span>
+                                                    {competition.name || <i>Tävling utan namn</i>}
+                                                </NavLink>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                ) : (
+                                    <p className="empty-state">Inga tävlingar</p>
+                                )}
+                                <Form method="post">
+                                    <button type="submit" name="intent" value="create-competition" className="text">
+                                        <span className="material-icons">add</span>
+                                        Ny tävling
+                                    </button>
+                                </Form>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Contacts section */}
+                    <div className="menu-section">
+                        <button
+                            className="menu-section-header"
+                            onClick={() => setShowContacts(!showContacts)}>
+                            <span className="material-icons">
+                                {showContacts ? 'expand_more' : 'chevron_right'}
+                            </span>
+                            <span>Kontakter</span>
+                            <span className="badge">{contacts.length}</span>
+                        </button>
+                        {showContacts && (
+                            <div className="menu-section-content">
+                                {contacts.length ? (
+                                    <ul>
+                                        {contacts.map(contact => (
+                                            <li key={contact._id}>
+                                                <NavLink
+                                                    to={`contacts/${contact._id}`}
+                                                    className={({ isActive, isPending }) =>
+                                                        isActive
+                                                            ? "active"
+                                                            : isPending
+                                                                ? "pending"
+                                                                : ""}
+                                                    onClick={() => setMobileMenuOpen(false)}>
+                                                    <span className="material-icons">person</span>
+                                                    {contact.first && contact.last
+                                                        ? `${contact.first} ${contact.last}`
+                                                        : contact.first || contact.last || <i>Kontakt utan namn</i>}
+                                                </NavLink>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                ) : (
+                                    <p className="empty-state">Inga kontakter</p>
+                                )}
+                                <Form method="post">
+                                    <button type="submit" name="intent" value="create-contact" className="text">
+                                        <span className="material-icons">add</span>
+                                        Ny kontakt
+                                    </button>
+                                </Form>
+                            </div>
+                        )}
+                    </div>
                 </nav>
-                <div>
-                    <Form method="post">
-                        <button type="submit" name="intent" value="create-competition">Ny tävling</button>
-                    </Form>
-                </div>
-                <nav>
-                    {contacts.length ? (
-                        <ul>
-                            {contacts.map(contact => (
-                                <li key={contact._id}>
-                                    <NavLink
-                                        to={`contacts/${contact._id}`}
-                                        className={({ isActive, isPending }) =>
-                                            isActive
-                                                ? "active"
-                                                : isPending
-                                                    ? "pending"
-                                                    : ""}>
-                                        {contact.first && contact.last
-                                            ? <>{contact.first} {contact.last}</>
-                                            : contact.first
-                                                ? <>{contact.first}</>
-                                                : contact.last
-                                                    ? <>{contact.last}</>
-                                                    : <i>Kontakt utan namn</i>}{" "}
-                                    </NavLink>
-                                </li>
-                            ))}
-                        </ul>
-                    ) : (
-                        <p>
-                            Inga kontakter 🤷‍♂️
-                        </p>
-                    )}
-                </nav>
-                <div>
-                    <Form method="post">
-                        <button type="submit" name="intent" value="create-contact">Ny kontakt</button>
-                    </Form>
-                </div>
             </div>
             <div
                 id="detail"

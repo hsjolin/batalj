@@ -12,7 +12,7 @@ import {
 export async function loader({ params }) {
   console.log("Contactrouter");
 
-  const contact = await getContact(params.contactId);
+  const contact = await getContact(params.groupSlug, params.contactId);
 
   if (contact) {
     document.title = `${window.documentTitle}: ${contact.first} ${contact.last}`;

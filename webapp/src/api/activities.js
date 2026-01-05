@@ -27,13 +27,6 @@ export async function updateActivity(params, updates) {
   return await update("activities", params.activityId, `/groups/${params.groupSlug}/competitions/${params.competitionId}/activities/${params.activityId}`, updates);
 }
 
-export async function deleteActivity(id) {
-  return await deleteItem("activities", id);
+export async function deleteActivity(params) {
+  return await deleteItem(`/groups/${params.groupSlug}/competitions/${params.competitionId}/activities/${params.activityId}`);
 }
-
-// Backward compatibility aliases
-export const getEvents = getActivities;
-export const getEvent = getActivity;
-export const createEvent = createActivity;
-export const updateEvent = updateActivity;
-export const deleteEvent = deleteActivity;

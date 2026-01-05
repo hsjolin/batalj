@@ -1,5 +1,4 @@
 import { host, baseUri, assureResponse } from "./config.js";
-import { getOne } from "./cache.js";
 import { create, update, deleteItem } from "./helpers.js";
 
 export async function getContacts(groupSlug) {
@@ -15,8 +14,13 @@ export async function createContact(groupSlug, contact) {
   return await create("contact", `/groups/${groupSlug}/contacts`, contact);
 }
 
-export async function getContact(id) {
-  return await getOne("contact", id);
+export async function getContact(groupSlug, contactId) {
+  const res = await fetch(`${host}${baseUri}/groups/${groupSlug}/contacts/${contactId}`, {
+    credentials: "include",
+  });
+
+  assureResponse(res);
+  return await res.json();
 }
 
 export async function updateContact(id, groupSlug, updates) {

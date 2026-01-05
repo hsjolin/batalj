@@ -1,5 +1,4 @@
 import { host, baseUri, assureResponse } from "./config.js";
-import { get } from "./cache.js";
 
 export async function getGroup(groupSlug) {
   const res = await fetch(`${host}${baseUri}/groups/${groupSlug}`, {
@@ -32,10 +31,6 @@ export async function updateGroup(groupSlug, updates) {
 
   assureResponse(res);
   return await res.json();
-}
-
-export async function getGroups() {
-  return await get("groups");
 }
 
 export async function sendInvite(groupSlug, email) {
