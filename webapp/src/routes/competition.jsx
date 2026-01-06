@@ -55,20 +55,20 @@ export default function Competition() {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
     useEffect(() => {
-        // const listenerRef = addWebsocketListener(params.groupSlug,
-        //     async evnt => {
-        //         if (evnt.type === "message" && (
-        //             evnt.message === "activity" ||
-        //             evnt.message === "competition")
-        //         ) {
-        //             revalidator.revalidate();
-        //         }
-        //     }
-        // );
+        const listenerRef = addWebsocketListener("competition", params.groupSlug,
+            async evnt => {
+                if (evnt.type === "message" && (
+                    evnt.message === "activity" ||
+                    evnt.message === "competition")
+                ) {
+                    revalidator.revalidate();
+                }
+            }
+        );
 
-        // return () => {
-        //     removeWebsocketListener(listenerRef);
-        // };
+        return () => {
+            removeWebsocketListener(listenerRef);
+        };
     }, []);
 
     return (

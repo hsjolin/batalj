@@ -1,8 +1,8 @@
 import { synchronize } from "./api";
+import { wsHost } from "./api/config";
 
 let webSocket;
 let callbacks = [];
-let currentCallbackKey = 0;
 
 export function openWebsocketConnection(groupSlug) {
     if (webSocket && (
@@ -70,13 +70,11 @@ export function closeWebsocketConnection() {
     }
 }
 
-export function addWebsocketListener(groupSlug, eventFunction) {
-    const existingCallback = callbacks.find(c => c.eventFunction === eventFunction);
-    let key = currentCallbackKey;
+export function addWebsocketListener(key, groupSlug, eventFunction) {
+    const existingCallback = callbacks.find(c => c.key === key);
     if (!existingCallback) {
-        key = ++currentCallbackKey;
         callbacks.push({
-            key: currentCallbackKey,
+            key,
             eventFunction
         });
 
@@ -95,15 +93,9 @@ export function removeWebsocketListener(key) {
     }
 
     callbacks.splice(callbacks.indexOf(callback), 1);
-    if (callbacks.length == 0) {
-        closeWebsocketConnection();
-    }
-
-    console.log(`removeWebsocketListener: ${callbacks.length}`);
+    console.log(`removeWebsocketListener: ${key}, ${callbacks.length}`);
 }
 
 function createWebSocketUrlFromGroupSlug(groupSlug) {
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const host = window.location.host;
-    return `${protocol}//${host}/ws/${groupSlug}`;
+    return `${wsHost}/${groupSlug}`;
 }   

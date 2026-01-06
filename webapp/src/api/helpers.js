@@ -20,13 +20,7 @@ export async function create(key, uri, extra) {
   return newItem;
 }
 
-export async function update(key, id, uri, updates) {
-  const items = await get(key);
-  let item = items.find(item => item._id === id);
-  if (!item) {
-    throw new Error(`No ${key} item found for ${id}`);
-  }
-
+export async function update(key, uri, updates) {
   const res = await fetch(`${host}${baseUri}${uri}`, {
     method: "PUT",
     headers: {
@@ -37,11 +31,7 @@ export async function update(key, id, uri, updates) {
   });
 
   assureResponse(res);
-
-  Object.assign(item, updates);
-  set(key, items);
-
-  return item;
+  return true;
 }
 
 export async function deleteItem(uri) {

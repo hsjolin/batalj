@@ -79,7 +79,7 @@ export default function Group() {
 
     const revalidator = useRevalidator();
     useEffect(() => {
-        const listenerRef = addWebsocketListener(params.groupSlug,
+        const listenerRef = addWebsocketListener("group", params.groupSlug,
             async evnt => {
                 if (evnt.type === "message" && (
                     evnt.message === "contact" ||
@@ -90,9 +90,9 @@ export default function Group() {
             }
         );
 
-        return () => {
-            removeWebsocketListener(listenerRef);
-        };
+        // return () => {
+        //     removeWebsocketListener(listenerRef);
+        // };
     }, []);
 
     const handleInvite = async (e) => {

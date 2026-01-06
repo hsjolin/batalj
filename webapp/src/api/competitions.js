@@ -24,7 +24,7 @@ export async function createCompetition(groupSlug) {
 }
 
 export async function updateCompetition(id, groupSlug, updates) {
-  return await update("competitions", id, `/groups/${groupSlug}/competitions/${id}`, updates);
+  return await update("competitions", `/groups/${groupSlug}/competitions/${id}`, updates);
 }
 
 export async function getCompetitionStatistics(groupSlug, competitionId) {

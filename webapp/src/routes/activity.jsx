@@ -80,7 +80,7 @@ export default function Activity() {
     // Revalidate when switching activities
     revalidator.revalidate();
 
-    const listenerRef = addWebsocketListener(params.groupSlug,
+    const listenerRef = addWebsocketListener("activity", params.groupSlug,
       async evnt => {
         if (evnt.type === "message" && (
           evnt.message === "score" ||
