@@ -14,7 +14,6 @@ export default class WSServer {
 
         server.on("upgrade", async (req, socket, head) => {
             socket.on("error", onSocketPreError);
-
             const groupSlug = req.url?.replace("/", "");
             if (!groupSlug) {
                 return new Error("Expected group slug in url");
@@ -24,6 +23,7 @@ export default class WSServer {
             if (!group) {
                 return new Error(`Unable to find group with slug ${groupSlug}`);
             }
+            console.log(`Upgrade for group ${group.name}`);
 
             this.wss.handleUpgrade(req, socket, head, (client) => {
                 socket.removeListener("error", onSocketPreError);
@@ -41,10 +41,13 @@ export default class WSServer {
                     }
                 });
         });
+
+        console.log("WSServer created");
     }
 
     dispose() {
         console.log("WebSocket server is shutting down...");
+        console.log(`Closing connection for ${this.wss.clients.size} clients...`);
         this.wss.clients.forEach(client => client.close());
         console.log("WebSocket server is shutting down... DONE");
     }

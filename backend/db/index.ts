@@ -69,7 +69,6 @@ export async function updateContact(id: string, updates: any): Promise<Boolean> 
         if (id.length != 24) {
             return false;
         }
-        console.log("Updating contact", id, updates);
         const result = await db.collection("contacts")
             .updateOne(
                 { _id: new ObjectId(id) },
@@ -574,7 +573,6 @@ export async function getCompetitionStatistics(competitionId: string): Promise<C
                 if (!contactStatsMap.has(contactId)) {
                     // Get contact name
                     const contact = await db.collection("contacts").findOne({ _id: new ObjectId(result.contactId) });
-                    console.log("Contact", contact, "Result", result);
                     let contactName = 'Unknown';
                     if (contact) {
                         if (contact.first && contact.last) {

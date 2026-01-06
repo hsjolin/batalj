@@ -16,7 +16,6 @@ export default function api() {
         .use("/v1", apiV1())
         .use((req, res, _) => {
             const error = getError(req) ?? "Not found";
-            console.log("404", error);
             res.status(404).json({
                 Message: error
             });

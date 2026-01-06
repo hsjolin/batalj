@@ -19,7 +19,6 @@ export default function contactsRouter(): Router {
                 ...req.body,
                 groupId: getGroup(req)._id
             });
-            console.log("Created contact", contact, req.body);
             res.json(contact);
         })
         .use("/:contactId", async (req, res, next) => {
