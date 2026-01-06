@@ -1,4 +1,4 @@
-import { useLoaderData, useParams, Link } from "react-router-dom";
+import { useLoaderData } from "react-router-dom";
 import { getCompetitionStatistics, getCompetition } from "../api";
 
 export async function loader({ params }) {
@@ -11,15 +11,17 @@ export async function loader({ params }) {
 
 export default function CompetitionStatistics() {
   const { statistics, competition } = useLoaderData();
-  const params = useParams();
 
-  const sortedStats = [...statistics].sort((a, b) => b.totalPoints - a.totalPoints);
+  // Statistics are already sorted by backend with tie-breaking logic
+  const sortedStats = statistics;
 
   const getMedalIcon = (position) => {
     if (position === 1) return '🥇';
     if (position === 2) return '🥈';
     if (position === 3) return '🥉';
-    return null;
+    if (position === 4) return '😅';
+    if (position === 5) return '🎲';
+    return '🤬';
   };
 
   return (

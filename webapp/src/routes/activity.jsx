@@ -119,9 +119,11 @@ export default function Activity() {
           ? <ContactList contacts={contactsWithScore} activityType={activity.activityType} />
           : (" ")}
 
-        <div>
+        <div className="activity-actions">
           <Form action="edit">
-            <button type="submit">Redigera</button>
+            <button type="submit" className="icon-button" title="Redigera aktivitet">
+              <span className="material-icons">edit</span>
+            </button>
           </Form>
           <Form
             method="post"
@@ -131,7 +133,9 @@ export default function Activity() {
                 e.preventDefault();
               }
             }}>
-            <button type="submit">Ta bort</button>
+            <button type="submit" className="icon-button delete" title="Ta bort aktivitet">
+              <span className="material-icons">delete</span>
+            </button>
           </Form>
         </div>
       </div>
@@ -194,6 +198,7 @@ function ContactResult({ contact, activityType }) {
   const [result, setResult] = useState(contact.result ?? "");
   const [time1, setTime1] = useState(contact.time1 ?? "");
   const [time2, setTime2] = useState(contact.time2 ?? "");
+  const params = useParams();
 
   // Update state when contact data changes (e.g., when switching activities)
   useEffect(() => {
@@ -204,12 +209,35 @@ function ContactResult({ contact, activityType }) {
 
   const isTimeMatching = activityType === "TIME_MATCHING";
 
+  // Auto-save function with debounce
+  useEffect(() => {
+    const timer = setTimeout(async () => {
+      // Only save if there's actual data to save
+      const hasResult = result !== "" && result !== contact.result;
+      const hasTime1 = time1 !== "" && time1 !== contact.time1;
+      const hasTime2 = time2 !== "" && time2 !== contact.time2;
+
+      if (hasResult || hasTime1 || hasTime2) {
+        await submitScore(
+          result !== "" ? parseFloat(result) : null,
+          time1 !== "" ? parseFloat(time1) : null,
+          time2 !== "" ? parseFloat(time2) : null,
+          contact.scoreId,
+          contact._id,
+          params
+        );
+      }
+    }, 1000); // Wait 1 second after user stops typing
+
+    return () => clearTimeout(timer);
+  }, [result, time1, time2]);
+
   return (
     <>
       <p>
         <b>{contact.first}{contact.last ? ` ${contact.last}` : ""}</b> {score} p
       </p>
-      <Form method="post">
+      <div>
         {isTimeMatching ? (
           <>
             <p>
@@ -244,9 +272,6 @@ function ContactResult({ contact, activityType }) {
             />
           </p>
         )}
-        <input type="hidden" value={contact._id} name="contactId" />
-        <input type="hidden" value={contact.scoreId} name="scoreId" />
-        <button type="submit" name="intent" value="submit-score">Spara</button>
-      </Form>
+      </div>
     </>);
 }

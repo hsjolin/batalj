@@ -12,7 +12,8 @@ export async function loader({ params }) {
 export default function GroupStatistics() {
   const { statistics, group } = useLoaderData();
 
-  const sortedStats = [...statistics].sort((a, b) => b.totalPoints - a.totalPoints);
+  // Statistics are already sorted by backend with tie-breaking logic
+  const sortedStats = statistics;
 
   const getMedalIcon = (position) => {
     if (position === 1) return '🥇';

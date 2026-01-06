@@ -603,7 +603,40 @@ export async function getCompetitionStatistics(competitionId: string): Promise<C
             }
         }
 
-        return Array.from(contactStatsMap.values());
+        // Sort results with tie-breaking logic
+        const results = Array.from(contactStatsMap.values());
+        results.sort((a, b) => {
+            // First, sort by total points
+            if (b.totalPoints !== a.totalPoints) {
+                return b.totalPoints - a.totalPoints;
+            }
+
+            // Tie-breaker 1: Count number of first places
+            const aFirstPlaces = a.activityResults.filter(r => r.placement === 1).length;
+            const bFirstPlaces = b.activityResults.filter(r => r.placement === 1).length;
+            if (bFirstPlaces !== aFirstPlaces) {
+                return bFirstPlaces - aFirstPlaces;
+            }
+
+            // Tie-breaker 2: Count number of second places
+            const aSecondPlaces = a.activityResults.filter(r => r.placement === 2).length;
+            const bSecondPlaces = b.activityResults.filter(r => r.placement === 2).length;
+            if (bSecondPlaces !== aSecondPlaces) {
+                return bSecondPlaces - aSecondPlaces;
+            }
+
+            // Tie-breaker 3: Count number of third places
+            const aThirdPlaces = a.activityResults.filter(r => r.placement === 3).length;
+            const bThirdPlaces = b.activityResults.filter(r => r.placement === 3).length;
+            if (bThirdPlaces !== aThirdPlaces) {
+                return bThirdPlaces - aThirdPlaces;
+            }
+
+            // If still tied, maintain alphabetical order by name
+            return a.contactName.localeCompare(b.contactName);
+        });
+
+        return results;
     }) ?? [];
 }
 
@@ -642,7 +675,40 @@ export async function getGroupStatistics(groupId: string): Promise<ContactStatis
             }
         }
 
-        return Array.from(contactStatsMap.values());
+        // Sort results with tie-breaking logic
+        const results = Array.from(contactStatsMap.values());
+        results.sort((a, b) => {
+            // First, sort by total points
+            if (b.totalPoints !== a.totalPoints) {
+                return b.totalPoints - a.totalPoints;
+            }
+
+            // Tie-breaker 1: Count number of first places
+            const aFirstPlaces = a.activityResults.filter(r => r.placement === 1).length;
+            const bFirstPlaces = b.activityResults.filter(r => r.placement === 1).length;
+            if (bFirstPlaces !== aFirstPlaces) {
+                return bFirstPlaces - aFirstPlaces;
+            }
+
+            // Tie-breaker 2: Count number of second places
+            const aSecondPlaces = a.activityResults.filter(r => r.placement === 2).length;
+            const bSecondPlaces = b.activityResults.filter(r => r.placement === 2).length;
+            if (bSecondPlaces !== aSecondPlaces) {
+                return bSecondPlaces - aSecondPlaces;
+            }
+
+            // Tie-breaker 3: Count number of third places
+            const aThirdPlaces = a.activityResults.filter(r => r.placement === 3).length;
+            const bThirdPlaces = b.activityResults.filter(r => r.placement === 3).length;
+            if (bThirdPlaces !== aThirdPlaces) {
+                return bThirdPlaces - aThirdPlaces;
+            }
+
+            // If still tied, maintain alphabetical order by name
+            return a.contactName.localeCompare(b.contactName);
+        });
+
+        return results;
     }) ?? [];
 }
 
