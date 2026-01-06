@@ -28,7 +28,6 @@ import {
 } from "../api";
 
 export async function loader({ request, params }) {
-    console.log("Grouprouter");
 
     // Fetch directly from API to ensure fresh data
     const [group, currentUser, contacts, competitions] = await Promise.all([

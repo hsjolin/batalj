@@ -1,5 +1,7 @@
-import { useLoaderData, Form } from "react-router-dom";
+import { useLoaderData, Form, useParams, useRevalidator } from "react-router-dom";
+import { useEffect } from "react";
 import { getCompetitionStatistics, getCompetition } from "../api";
+import { addWebsocketListener, removeWebsocketListener } from "../websocket";
 
 export async function loader({ params }) {
     const [statistics, competition] = await Promise.all([
@@ -11,6 +13,26 @@ export async function loader({ params }) {
 
 export default function CompetitionStatistics() {
     const { statistics, competition } = useLoaderData();
+    const params = useParams();
+    const revalidator = useRevalidator();
+
+    useEffect(() => {
+        const listenerRef = addWebsocketListener(params.groupSlug,
+            async evnt => {
+                if (evnt.type === "message" && (
+                    evnt.message === "score" ||
+                    evnt.message === "activity" ||
+                    evnt.message === "competition")
+                ) {
+                    revalidator.revalidate();
+                }
+            }
+        );
+
+        // return () => {
+        //     removeWebsocketListener(listenerRef);
+        // };
+    }, []);
 
     // Statistics are already sorted by backend with tie-breaking logic
     const sortedStats = statistics;

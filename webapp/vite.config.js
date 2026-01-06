@@ -18,6 +18,13 @@ export default defineConfig({
     // Disable caching in development mode
     headers: {
       'Cache-Control': 'no-store'
+    },
+    proxy: {
+      '/ws': {
+        target: 'http://localhost:3000',
+        ws: true,
+        changeOrigin: true
+      }
     }
   }
 })

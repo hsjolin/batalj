@@ -12,7 +12,6 @@ export function openWebsocketConnection(groupSlug) {
         return;
     }
 
-    closeWebsocketConnection();
     webSocket = new WebSocket(createWebSocketUrlFromGroupSlug(groupSlug));
     
     webSocket.addEventListener("error", (e) => {
@@ -22,14 +21,17 @@ export function openWebsocketConnection(groupSlug) {
         });
     });
 
-    webSocket.addEventListener("open", () => {
+    webSocket.addEventListener("open", (e) => {
+        console.log("Websocket connection opened", e);
+
         webSocketEventCallback({
             isError: false,
             type: "open"
         });
     });
 
-    webSocket.addEventListener("close", () => {
+    webSocket.addEventListener("close", (e) => {
+        console.log("Websocket connection closed", e);
         webSocketEventCallback({
             isError: false,
             type: "close"
@@ -82,7 +84,7 @@ export function addWebsocketListener(groupSlug, eventFunction) {
             openWebsocketConnection(groupSlug);
         }
     }
-
+    console.log(`addWebsocketListener: ${key}, callbacks`, callbacks);
     return key;
 }
 
@@ -96,6 +98,8 @@ export function removeWebsocketListener(key) {
     if (callbacks.length == 0) {
         closeWebsocketConnection();
     }
+
+    console.log(`removeWebsocketListener: ${callbacks.length}`);
 }
 
 function createWebSocketUrlFromGroupSlug(groupSlug) {

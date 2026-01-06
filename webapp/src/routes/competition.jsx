@@ -5,10 +5,11 @@ import {
     redirect,
     useLoaderData,
     useNavigation,
-    useParams
+    useParams,
+    useRevalidator
 } from "react-router-dom";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 import {
     getActivities,
@@ -17,6 +18,11 @@ import {
     getCompetition,
     getGroup
 } from "../api";
+
+import {
+    addWebsocketListener,
+    removeWebsocketListener
+} from "../websocket";
 
 export async function loader({ params }) {
     const [activities, contacts, competition, group] = await Promise.all([
@@ -43,9 +49,27 @@ export default function Competition() {
     const { activities, competition, group } = useLoaderData();
     const navigation = useNavigation();
     const params = useParams();
+    const revalidator = useRevalidator();
 
     const [showActivities, setShowActivities] = useState(true);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+    useEffect(() => {
+        // const listenerRef = addWebsocketListener(params.groupSlug,
+        //     async evnt => {
+        //         if (evnt.type === "message" && (
+        //             evnt.message === "activity" ||
+        //             evnt.message === "competition")
+        //         ) {
+        //             revalidator.revalidate();
+        //         }
+        //     }
+        // );
+
+        // return () => {
+        //     removeWebsocketListener(listenerRef);
+        // };
+    }, []);
 
     return (
         <>

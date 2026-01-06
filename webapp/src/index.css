@@ -911,6 +911,26 @@ form button {
   font-size: 1.75rem;
 }
 
+/* Activity Page Header */
+.activity-header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-xl);
+  justify-content: flex-start;
+}
+
+.activity-header .activity-icon {
+  font-size: 40px;
+  color: var(--primary);
+}
+
+.activity-header h1 {
+  margin: 0;
+  text-align: left;
+  font-size: 1.75rem;
+}
+
 /* Leaderboard */
 .leaderboard {
   background: var(--surface);
@@ -1146,22 +1166,26 @@ form button {
   margin: 0;
 }
 
-/* Mobile responsiveness for statistics */
+/* Mobile responsiveness for statistics and activity */
 @media (max-width: 768px) {
-  #statistics {
+  #statistics,
+  #activity {
     padding: var(--spacing-md);
     padding-top: calc(56px + var(--spacing-xl));
   }
 
-  .statistics-header {
+  .statistics-header,
+  .activity-header {
     margin-bottom: var(--spacing-lg);
   }
 
-  .statistics-header .statistics-icon {
+  .statistics-header .statistics-icon,
+  .activity-header .activity-icon {
     font-size: 36px;
   }
 
-  .statistics-header h1 {
+  .statistics-header h1,
+  .activity-header h1 {
     font-size: 1.5rem;
   }
 

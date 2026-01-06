@@ -10,7 +10,6 @@ import {
 } from "../api";
 
 export async function loader({ params }) {
-  console.log("Contactrouter");
 
   const contact = await getContact(params.groupSlug, params.contactId);
 

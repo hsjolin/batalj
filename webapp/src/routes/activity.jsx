@@ -44,7 +44,6 @@ export async function loader({ params }) {
     };
   });
 
-  console.log(contactsWithScore);
   return { activity, contactsWithScore };
 }
 
@@ -100,15 +99,18 @@ export default function Activity() {
   return (
     <div id="activity">
       <div>
-        <h1>
-          {activity.name ? (
-            <>
-              {activity.name}
-            </>
-          ) : (
-            <i>Aktivitet utan namn</i>
-          )}{" "}
-        </h1>
+        <div className="activity-header">
+          <span className="material-icons activity-icon">sports_score</span>
+          <h1>
+            {activity.name ? (
+              <>
+                {activity.name}
+              </>
+            ) : (
+              <i>Aktivitet utan namn</i>
+            )}
+          </h1>
+        </div>
 
         {activity.notes && <p>{activity.notes}</p>}
 
