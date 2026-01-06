@@ -785,6 +785,32 @@ form button {
   font-size: 18px;
 }
 
+#group-header .competition-title-link {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin: var(--spacing-md) 0;
+  padding: var(--spacing-sm) var(--spacing-md);
+  font-size: 1.125rem;
+  font-weight: 500;
+  color: var(--primary);
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+  transition: background-color 0.2s;
+}
+
+#group-header .competition-title-link:hover {
+  background-color: rgba(98, 0, 238, 0.04);
+}
+
+#group-header .competition-title-link.active {
+  background-color: rgba(98, 0, 238, 0.08);
+}
+
+#group-header .competition-title-link .material-icons {
+  font-size: 24px;
+}
+
 #user-controls {
   display: flex;
   flex-direction: column;
@@ -863,23 +889,26 @@ form button {
 #statistics {
   padding: var(--spacing-lg);
   max-width: 900px;
-  margin: 0 auto;
+  margin: 0;
 }
 
 .statistics-header {
   display: flex;
   align-items: center;
-  gap: var(--spacing-md);
+  gap: var(--spacing-sm);
   margin-bottom: var(--spacing-xl);
+  justify-content: flex-start;
 }
 
 .statistics-header .statistics-icon {
-  font-size: 48px;
+  font-size: 40px;
   color: var(--primary);
 }
 
 .statistics-header h1 {
   margin: 0;
+  text-align: left;
+  font-size: 1.75rem;
 }
 
 /* Leaderboard */
@@ -1121,6 +1150,7 @@ form button {
 @media (max-width: 768px) {
   #statistics {
     padding: var(--spacing-md);
+    padding-top: calc(56px + var(--spacing-xl));
   }
 
   .statistics-header {
@@ -1171,14 +1201,14 @@ form button {
   }
 }
 
-/* Activity Actions */
-.activity-actions {
+/* Page Actions */
+.page-actions {
   display: flex;
   gap: var(--spacing-sm);
   margin-top: var(--spacing-lg);
 }
 
-.activity-actions form {
+.page-actions form {
   margin: 0;
 }
 

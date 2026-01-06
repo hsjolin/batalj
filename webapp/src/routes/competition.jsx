@@ -65,9 +65,12 @@ export default function Competition() {
                         <span className="material-icons">arrow_back</span>
                         {group.name}
                     </NavLink>
-                    <NavLink to="edit" className="edit-button">
-                        <span className="material-icons">edit</span>
-                        Redigera
+                    <NavLink
+                        to=""
+                        className="competition-title-link"
+                        onClick={() => setMobileMenuOpen(false)}>
+                        <span className="material-icons">emoji_events</span>
+                        {competition.name}
                     </NavLink>
                 </div>
 

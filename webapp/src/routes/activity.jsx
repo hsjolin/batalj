@@ -11,8 +11,7 @@ import {
   getContacts,
   getScores,
   updateScore,
-  createScore,
-  getContact
+  createScore
 } from "../api";
 import { useEffect, useState } from "react";
 import { addWebsocketListener, removeWebsocketListener } from "../websocket";
@@ -119,7 +118,7 @@ export default function Activity() {
           ? <ContactList contacts={contactsWithScore} activityType={activity.activityType} />
           : (" ")}
 
-        <div className="activity-actions">
+        <div className="page-actions">
           <Form action="edit">
             <button type="submit" className="icon-button" title="Redigera aktivitet">
               <span className="material-icons">edit</span>
@@ -129,7 +128,7 @@ export default function Activity() {
             method="post"
             action="destroy"
             onSubmit={(e) => {
-              if (!confirm(`Vill du verkligen ta bort aktiviten ${activity.name ?? ""}`)) {
+              if (!confirm(`Vill du verkligen ta bort ${activity.name ?? ""}`)) {
                 e.preventDefault();
               }
             }}>

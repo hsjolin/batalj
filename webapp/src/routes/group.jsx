@@ -37,7 +37,7 @@ export async function loader({ request, params }) {
         getContacts(params.groupSlug),
         getCompetitions(params.groupSlug)
     ]);
-
+    
     return { contacts, competitions, group, currentUser };
 }
 
@@ -69,7 +69,7 @@ export default function Group() {
     const navigation = useNavigation();
     const params = useParams();
 
-    const { contacts, competitions, currentUser } = useLoaderData();
+    const { contacts, competitions, group, currentUser } = useLoaderData();
 
     const [showInviteModal, setShowInviteModal] = useState(false);
     const [inviteEmail, setInviteEmail] = useState("");

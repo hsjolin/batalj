@@ -1,109 +1,128 @@
-import { useLoaderData } from "react-router-dom";
+import { useLoaderData, Form } from "react-router-dom";
 import { getCompetitionStatistics, getCompetition } from "../api";
 
 export async function loader({ params }) {
-  const [statistics, competition] = await Promise.all([
-    getCompetitionStatistics(params.groupSlug, params.competitionId),
-    getCompetition(params.groupSlug, params.competitionId)
-  ]);
-  return { statistics, competition };
+    const [statistics, competition] = await Promise.all([
+        getCompetitionStatistics(params.groupSlug, params.competitionId),
+        getCompetition(params.groupSlug, params.competitionId)
+    ]);
+    return { statistics, competition };
 }
 
 export default function CompetitionStatistics() {
-  const { statistics, competition } = useLoaderData();
+    const { statistics, competition } = useLoaderData();
 
-  // Statistics are already sorted by backend with tie-breaking logic
-  const sortedStats = statistics;
+    // Statistics are already sorted by backend with tie-breaking logic
+    const sortedStats = statistics;
 
-  const getMedalIcon = (position) => {
-    if (position === 1) return '🥇';
-    if (position === 2) return '🥈';
-    if (position === 3) return '🥉';
-    if (position === 4) return '😅';
-    if (position === 5) return '🎲';
-    return '🤬';
-  };
+    const getMedalIcon = (position) => {
+        if (position === 1) return '🥇';
+        if (position === 2) return '🥈';
+        if (position === 3) return '🥉';
+        if (position === 4) return '😅';
+        if (position === 5) return '🎲';
+        return '🤬';
+    };
 
-  return (
-    <div id="statistics">
-      <div className="statistics-header">
-        <span className="material-icons statistics-icon">emoji_events</span>
-        <h1>{competition.name}</h1>
-      </div>
-
-      {sortedStats.length > 0 ? (
-        <div>
-          <div className="leaderboard">
-            <table className="statistics-table">
-              <thead>
-                <tr>
-                  <th className="placement-col">Placering</th>
-                  <th className="name-col">Namn</th>
-                  <th className="points-col">Poäng</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sortedStats.map((stat, index) => {
-                  const position = index + 1;
-                  const medal = getMedalIcon(position);
-                  return (
-                    <tr key={stat.contactId} className={position <= 3 ? `top-${position}` : ''}>
-                      <td className="placement-col">
-                        {medal ? (
-                          <span className="medal">{medal}</span>
-                        ) : (
-                          <span className="position-number">{position}</span>
-                        )}
-                      </td>
-                      <td className="name-col">{stat.contactName}</td>
-                      <td className="points-col">
-                        <span className="points-badge">{stat.totalPoints}</span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="activity-results-section">
-            <h2>
-              <span className="material-icons">sports_score</span>
-              Aktivitetsresultat
-            </h2>
-            <div className="activity-breakdown-grid">
-              {sortedStats.map(stat => (
-                <div key={stat.contactId} className="contact-activity-card">
-                  <h3>{stat.contactName}</h3>
-                  {stat.activityResults && stat.activityResults.length > 0 ? (
-                    <div className="activity-list">
-                      {stat.activityResults.map((activity, idx) => (
-                        <div key={idx} className="activity-item">
-                          <div className="activity-name">
-                            <span className="material-icons">sports_score</span>
-                            {activity.activityName}
-                          </div>
-                          <div className="activity-stats">
-                            <span className="placement">#{activity.placement}</span>
-                            <span className="points">{activity.points} p</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="no-results">Inga aktivitetsresultat</p>
-                  )}
-                </div>
-              ))}
+    return (
+        <div id="statistics">
+            <div className="statistics-header">
+                <span className="material-icons statistics-icon">emoji_events</span>
+                <h1>{competition.name}</h1>
             </div>
-          </div>
+
+            {sortedStats.length > 0 ? (
+                <div>
+                    <div className="leaderboard">
+                        <table className="statistics-table">
+                            <thead>
+                                <tr>
+                                    <th className="placement-col">Placering</th>
+                                    <th className="name-col">Namn</th>
+                                    <th className="points-col">Poäng</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {sortedStats.map((stat, index) => {
+                                    const position = index + 1;
+                                    const medal = getMedalIcon(position);
+                                    return (
+                                        <tr key={stat.contactId} className={position <= 3 ? `top-${position}` : ''}>
+                                            <td className="placement-col">
+                                                {medal ? (
+                                                    <span className="medal">{medal}</span>
+                                                ) : (
+                                                    <span className="position-number">{position}</span>
+                                                )}
+                                            </td>
+                                            <td className="name-col">{stat.contactName}</td>
+                                            <td className="points-col">
+                                                <span className="points-badge">{stat.totalPoints}</span>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div className="activity-results-section">
+                        <h2>
+                            <span className="material-icons">sports_score</span>
+                            Aktivitetsresultat
+                        </h2>
+                        <div className="activity-breakdown-grid">
+                            {sortedStats.map(stat => (
+                                <div key={stat.contactId} className="contact-activity-card">
+                                    <h3>{stat.contactName}</h3>
+                                    {stat.activityResults && stat.activityResults.length > 0 ? (
+                                        <div className="activity-list">
+                                            {stat.activityResults.map((activity, idx) => (
+                                                <div key={idx} className="activity-item">
+                                                    <div className="activity-name">
+                                                        <span className="material-icons">sports_score</span>
+                                                        {activity.activityName}
+                                                    </div>
+                                                    <div className="activity-stats">
+                                                        <span className="placement">#{activity.placement}</span>
+                                                        <span className="points">{activity.points} p</span>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <p className="no-results">Inga aktivitetsresultat</p>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            ) : (
+                <div className="empty-state">
+                    <span className="material-icons">emoji_events</span>
+                    <p>Ingen statistik tillgänglig än.</p>
+                </div>
+            )}
+            <div className="page-actions">
+                <Form action="edit">
+                    <button type="submit" className="icon-button" title="Redigera aktivitet">
+                        <span className="material-icons">edit</span>
+                    </button>
+                </Form>
+                <Form
+                    method="post"
+                    action="destroy"
+                    onSubmit={(e) => {
+                        if (!confirm(`Vill du verkligen ta bort ${competition.name ?? ""}`)) {
+                            e.preventDefault();
+                        }
+                    }}>
+                    <button type="submit" className="icon-button delete" title="Ta bort aktivitet">
+                        <span className="material-icons">delete</span>
+                    </button>
+                </Form>
+            </div>
         </div>
-      ) : (
-        <div className="empty-state">
-          <span className="material-icons">emoji_events</span>
-          <p>Ingen statistik tillgänglig än.</p>
-        </div>
-      )}
-    </div>
-  );
+    );
 }
