@@ -20,11 +20,11 @@ export async function getActivity(groupSlug, competitionId, activityId) {
 }
 
 export async function createActivity(params) {
-  return await create("activities", `/groups/${params.groupSlug}/competitions/${params.competitionId}/activities`);
+  return await create(`/groups/${params.groupSlug}/competitions/${params.competitionId}/activities`);
 }
 
 export async function updateActivity(params, updates) {
-  return await update("activities", params.activityId, `/groups/${params.groupSlug}/competitions/${params.competitionId}/activities/${params.activityId}`, updates);
+  return await update(`/groups/${params.groupSlug}/competitions/${params.competitionId}/activities/${params.activityId}`, updates);
 }
 
 export async function deleteActivity(params) {

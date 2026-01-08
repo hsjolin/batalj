@@ -31,7 +31,7 @@ export default function EditActivity() {
                 />
             </p>
             <p>
-                <span>Aktivitetstyp</span>
+                <span>Typ</span>
                 <select name="activityType" defaultValue={activity?.activityType}>
                     <option value="TIME_LONG_BETTER">Tid (längre är bättre)</option>
                     <option value="TIME_SHORT_BETTER">Tid (kortare är bättre)</option>

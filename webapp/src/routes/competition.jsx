@@ -107,7 +107,7 @@ export default function Competition() {
                             <span className="material-icons">
                                 {showActivities ? 'expand_more' : 'chevron_right'}
                             </span>
-                            <span>Aktiviteter</span>
+                            <span>Grenar</span>
                             <span className="badge">{activities.length}</span>
                         </button>
                         {showActivities && (
@@ -131,9 +131,14 @@ export default function Competition() {
                                             </li>
                                         ))}
                                         <li>
-                                            <button type="submit" name="intent" value="create-activity" className="text">
+                                            <button
+                                                type="submit"
+                                                name="intent"
+                                                value="create-activity"
+                                                className="text"
+                                                onClick={() => setMobileMenuOpen(false)}>
                                                 <span className="material-icons">add</span>
-                                                Ny aktivitet
+                                                Ny gren
                                             </button>
                                         </li>
                                     </ul>

@@ -1,59 +1,56 @@
 import { synchronize } from "./api";
 import { wsHost } from "./api/config";
 
-let webSocket;
-let callbacks = [];
+const wsContext = {};
+const callbacks = [];
 
 export function openWebsocketConnection(groupSlug) {
-    if (webSocket && (
-        webSocket.readyState == WebSocket.CONNECTING ||
-        webSocket.readyState == WebSocket.OPEN
-    )) {
-        return;
+    if (wsContext.webSocket) {
+        closeWebsocketConnection();
     }
 
-    webSocket = new WebSocket(createWebSocketUrlFromGroupSlug(groupSlug));
-    
-    webSocket.addEventListener("error", (e) => {
-        webSocketEventCallback({
-            isError: true,
-            type: "error"
-        });
-    });
+    const webSocket = new WebSocket(createWebSocketUrlFromGroupSlug(groupSlug));
 
-    webSocket.addEventListener("open", (e) => {
-        console.log("Websocket connection opened", e);
-
+    webSocket.onopen = (e) => {
         webSocketEventCallback({
             isError: false,
             type: "open"
         });
-    });
+    };
 
-    webSocket.addEventListener("close", (e) => {
-        console.log("Websocket connection closed", e);
+    webSocket.onclose = (e) => {
         webSocketEventCallback({
             isError: false,
             type: "close"
         });
-    });
 
-    webSocket.addEventListener("message", (messageEvent) => {
+        tryReconnect();
+    };
+
+    webSocket.onmessage = (messageEvent) => {
+        console.log("Message received", messageEvent.data);
         var messageObject = JSON.parse(messageEvent.data);
         if (!messageObject) {
             console.log(`Failed to parse a message: ${messageEvent.data}`);
         }
 
         // Map "event" to "activity" for backward compatibility
-        const entityType = messageObject.type === "event" ? "activity" : messageObject.type;
-        synchronize(entityType === "activity" ? "activities" : entityType, messageObject.uri);
+        const entityType = messageObject.type === "event" 
+            ? "activity" : messageObject.type;
+
+        synchronize(entityType === "activity" 
+            ? "activities" 
+            : entityType, messageObject.uri);
 
         webSocketEventCallback({
             isError: false,
             type: "message",
             message: entityType
         });
-    });
+    };
+
+    wsContext.webSocket = webSocket;
+    wsContext.groupSlug = groupSlug;
 }
 
 function webSocketEventCallback(context) {
@@ -63,10 +60,26 @@ function webSocketEventCallback(context) {
     }
 }
 
+function tryReconnect() {
+    setTimeout(() => {
+        if (wsContext.webSocket.readyState == WebSocket.CONNECTING) {
+            tryReconnect();
+            return;
+        }
+
+        if (wsContext.webSocket.readyState == WebSocket.OPEN) {
+            return;
+        }
+
+        console.log("Trying to reconnect...");
+        openWebsocketConnection(wsContext.groupSlug);
+    }, 1000);
+}
+
 export function closeWebsocketConnection() {
-    if (webSocket && webSocket.readyState != WebSocket.CLOSED) {
-        webSocket.close();
-        webSocket = undefined;
+    if (wsContext.webSocket && wsContext.webSocket.readyState != WebSocket.CLOSED) {
+        wsContext.webSocket.close();
+        wsContext.webSocket = undefined;
     }
 }
 

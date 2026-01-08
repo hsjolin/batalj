@@ -11,7 +11,7 @@ export async function getContacts(groupSlug) {
 }
 
 export async function createContact(groupSlug, contact) {
-  return await create("contact", `/groups/${groupSlug}/contacts`, contact);
+  return await create(`/groups/${groupSlug}/contacts`, contact);
 }
 
 export async function getContact(groupSlug, contactId) {
@@ -24,7 +24,7 @@ export async function getContact(groupSlug, contactId) {
 }
 
 export async function updateContact(id, groupSlug, updates) {
-  return await update("contact", id, `/groups/${groupSlug}/contacts/${id}`, updates);
+  return await update(`/groups/${groupSlug}/contacts/${id}`, updates);
 }
 
 export async function deleteContact(id, groupSlug) {

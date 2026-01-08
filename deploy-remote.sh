@@ -94,6 +94,7 @@ case $ACTION in
             --exclude 'dist' \
             --exclude '*.log' \
             --exclude 'webapp/.vscode' \
+            --exclude 'mongodb_data_dev' \
             ./ "$REMOTE_USER@$SERVER:$REMOTE_PATH/"
 
         # Check if .env exists, if not copy from example

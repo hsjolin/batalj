@@ -1277,3 +1277,482 @@ form button {
 .icon-button.delete:hover {
   background-color: rgba(176, 0, 32, 0.04);
 }
+
+/* Timer Component */
+.timer-container {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-sm);
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--elevation-1);
+}
+
+.timer-input {
+  font-family: 'Roboto Mono', 'Courier New', monospace;
+  font-size: 1.5rem;
+  font-weight: 500;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 2px solid var(--primary-variant);
+  border-radius: var(--radius-sm);
+  background: var(--background);
+  color: var(--on-background);
+  text-align: center;
+  min-width: 120px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.timer-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(98, 0, 238, 0.1);
+}
+
+.timer-input:disabled {
+  background: var(--surface-variant);
+  border-color: var(--on-surface-variant);
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.timer-buttons {
+  display: flex;
+  gap: var(--spacing-sm);
+}
+
+.timer-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  max-width: 48px;
+  max-height: 48px;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.2s, box-shadow 0.2s, transform 0.1s;
+  box-shadow: var(--elevation-1);
+  padding: 0;
+}
+
+.timer-button:hover {
+  box-shadow: var(--elevation-2);
+}
+
+.timer-button:active {
+  transform: scale(0.95);
+}
+
+.timer-button .material-icons {
+  font-size: 24px;
+}
+
+.timer-button.start {
+  background-color: var(--secondary);
+  color: var(--on-secondary);
+}
+
+.timer-button.start:hover {
+  background-color: var(--secondary-variant);
+}
+
+.timer-button.stop {
+  background-color: var(--error);
+  color: var(--on-primary);
+}
+
+.timer-button.stop:hover {
+  background-color: #C62828;
+}
+
+.timer-button.reset {
+  background-color: var(--surface);
+  color: var(--on-surface);
+}
+
+.timer-button.reset:hover {
+  background-color: var(--surface-variant);
+}
+
+/* Time matching layout */
+#activity label {
+  display: block;
+  font-weight: 500;
+  margin-bottom: var(--spacing-xs);
+  color: var(--on-surface);
+}
+
+#activity > div > div > label + .timer-container {
+  margin-bottom: var(--spacing-md);
+}
+
+/* Login Page */
+#login {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-lg);
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-variant) 100%);
+}
+
+#login h1 {
+  color: var(--on-primary);
+  font-size: 3rem;
+  font-weight: 700;
+  margin-bottom: var(--spacing-xl);
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+#login h2 {
+  color: var(--on-surface);
+  font-size: 1.5rem;
+  font-weight: 500;
+  margin-bottom: var(--spacing-lg);
+  text-align: center;
+}
+
+#login form {
+  background: var(--surface);
+  padding: var(--spacing-xl);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elevation-3);
+  width: 100%;
+  max-width: 400px;
+  margin-bottom: var(--spacing-md);
+}
+
+#login form > div {
+  margin-bottom: var(--spacing-lg);
+}
+
+#login label {
+  display: block;
+  margin-bottom: var(--spacing-xs);
+  color: var(--on-surface);
+  font-weight: 500;
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+#login input {
+  width: 100%;
+  padding: var(--spacing-md);
+  border: 2px solid var(--surface-variant);
+  border-radius: var(--radius-sm);
+  font-size: 1rem;
+  background: var(--background);
+  color: var(--on-background);
+  transition: border-color 0.2s, box-shadow 0.2s;
+  box-sizing: border-box;
+}
+
+#login input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(98, 0, 238, 0.1);
+}
+
+#login button[type="submit"] {
+  width: 100%;
+  padding: var(--spacing-md) var(--spacing-lg);
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-variant) 100%);
+  color: var(--on-primary);
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+  box-shadow: var(--elevation-2);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+#login button[type="submit"]:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--elevation-3);
+}
+
+#login button[type="submit"]:active {
+  transform: translateY(0);
+  box-shadow: var(--elevation-1);
+}
+
+#login p {
+  text-align: center;
+  margin: 0;
+}
+
+#login button[type="button"] {
+  background: transparent;
+  color: var(--on-primary);
+  border: 2px solid var(--on-primary);
+  padding: var(--spacing-sm) var(--spacing-lg);
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+#login button[type="button"]:hover {
+  background: var(--on-primary);
+  color: var(--primary);
+}
+
+#login .error {
+  color: var(--error);
+  background: rgba(176, 0, 32, 0.1);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-sm);
+  margin: var(--spacing-md) 0;
+  font-size: 0.875rem;
+  text-align: center;
+  border: 1px solid var(--error);
+}
+
+@media (max-width: 768px) {
+  #login h1 {
+    font-size: 2.5rem;
+  }
+
+  #login form {
+    padding: var(--spacing-lg);
+  }
+}
+
+/* Edit Forms (Contact, Competition, Activity) */
+#contact-form,
+#competition-form,
+#activity-form {
+  background: var(--surface);
+  padding: var(--spacing-xl);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elevation-2);
+  max-width: 600px;
+  margin: var(--spacing-lg) auto;
+}
+
+#contact-form p,
+#competition-form p,
+#activity-form p {
+  margin-bottom: var(--spacing-lg);
+}
+
+#contact-form label,
+#competition-form label,
+#activity-form label {
+  display: block;
+  margin-bottom: var(--spacing-lg);
+}
+
+#contact-form span,
+#competition-form span,
+#activity-form span {
+  display: block;
+  margin-bottom: var(--spacing-xs);
+  color: var(--on-surface);
+  font-weight: 500;
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+#contact-form input,
+#competition-form input,
+#activity-form input,
+#contact-form textarea,
+#competition-form textarea,
+#activity-form textarea,
+#contact-form select,
+#competition-form select,
+#activity-form select {
+  width: 100%;
+  padding: var(--spacing-md);
+  border: 2px solid var(--surface-variant);
+  border-radius: var(--radius-sm);
+  font-size: 1rem;
+  background: var(--background);
+  color: var(--on-background);
+  transition: border-color 0.2s, box-shadow 0.2s;
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
+#contact-form input:focus,
+#competition-form input:focus,
+#activity-form input:focus,
+#contact-form textarea:focus,
+#competition-form textarea:focus,
+#activity-form textarea:focus,
+#contact-form select:focus,
+#competition-form select:focus,
+#activity-form select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(98, 0, 238, 0.1);
+}
+
+#contact-form textarea,
+#competition-form textarea,
+#activity-form textarea {
+  resize: vertical;
+  min-height: 120px;
+}
+
+#contact-form button,
+#competition-form button,
+#activity-form button {
+  padding: var(--spacing-md) var(--spacing-xl);
+  border-radius: var(--radius-sm);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s, background-color 0.2s;
+  border: none;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+#contact-form button[type="submit"],
+#competition-form button[type="submit"],
+#activity-form button[type="submit"] {
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-variant) 100%);
+  color: var(--on-primary);
+  box-shadow: var(--elevation-2);
+  margin-right: var(--spacing-sm);
+}
+
+#contact-form button[type="submit"]:hover,
+#competition-form button[type="submit"]:hover,
+#activity-form button[type="submit"]:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--elevation-3);
+}
+
+#contact-form button[type="button"],
+#competition-form button[type="button"],
+#activity-form button[type="button"] {
+  background: var(--surface-variant);
+  color: var(--on-surface);
+  box-shadow: var(--elevation-1);
+}
+
+#contact-form button[type="button"]:hover,
+#competition-form button[type="button"]:hover,
+#activity-form button[type="button"]:hover {
+  background: var(--on-surface-variant);
+}
+
+/* Contact Page */
+#contact {
+  max-width: 600px;
+  margin: var(--spacing-lg) auto;
+  padding: var(--spacing-lg);
+}
+
+#contact > div:first-child {
+  display: flex;
+  justify-content: center;
+  margin-bottom: var(--spacing-xl);
+}
+
+#contact img {
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  border: 4px solid var(--primary);
+  box-shadow: var(--elevation-3);
+  object-fit: cover;
+}
+
+#contact h1 {
+  text-align: center;
+  color: var(--on-background);
+  margin-bottom: var(--spacing-md);
+  font-size: 2rem;
+}
+
+#contact p {
+  text-align: center;
+  color: var(--on-surface-variant);
+  margin-bottom: var(--spacing-xl);
+  font-size: 1rem;
+}
+
+#contact > div:last-child > div {
+  display: flex;
+  gap: var(--spacing-md);
+  justify-content: center;
+  margin-top: var(--spacing-xl);
+}
+
+#contact form {
+  margin: 0;
+}
+
+#contact button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-md) var(--spacing-xl);
+  border-radius: var(--radius-sm);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s, background-color 0.2s;
+  border: none;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+#contact button[type="submit"]:first-of-type {
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-variant) 100%);
+  color: var(--on-primary);
+  box-shadow: var(--elevation-2);
+}
+
+#contact button[type="submit"]:first-of-type:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--elevation-3);
+}
+
+#contact button[name="delete-intent"] {
+  background: var(--error);
+  color: var(--on-primary);
+  box-shadow: var(--elevation-2);
+}
+
+#contact button[name="delete-intent"]:hover {
+  background: #C62828;
+  transform: translateY(-2px);
+  box-shadow: var(--elevation-3);
+}
+
+@media (max-width: 768px) {
+  #contact-form,
+  #competition-form,
+  #activity-form {
+    padding: var(--spacing-lg);
+    margin: var(--spacing-md);
+  }
+
+  #contact img {
+    width: 150px;
+    height: 150px;
+  }
+
+  #contact h1 {
+    font-size: 1.5rem;
+  }
+}

@@ -206,7 +206,12 @@ export default function Group() {
                                             </li>
                                         ))}
                                         <li>
-                                            <button type="submit" name="intent" value="create-competition" className="text">
+                                            <button
+                                                type="submit"
+                                                name="intent"
+                                                value="create-competition"
+                                                className="text"
+                                                onClick={() => setMobileMenuOpen(false)}>
                                                 <span className="material-icons">add</span>
                                                 Ny tävling
                                             </button>
@@ -252,7 +257,12 @@ export default function Group() {
                                         ))}
                                         <li>
                                             <Form method="post">
-                                                <button type="submit" name="intent" value="create-contact" className="text">
+                                                <button
+                                                    type="submit"
+                                                    name="intent"
+                                                    value="create-contact"
+                                                    className="text"
+                                                    onClick={() => setMobileMenuOpen(false)}>
                                                     <span className="material-icons">add</span>
                                                     Ny kontakt
                                                 </button>

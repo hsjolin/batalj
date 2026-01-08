@@ -1,7 +1,7 @@
 import { host, baseUri, assureResponse } from "./config.js";
 import { get, set } from "./cache.js";
 
-export async function create(key, uri, extra) {
+export async function create(uri, extra) {
   const res = await fetch(`${host}${baseUri}${uri}`, {
     method: "POST",
     headers: {
@@ -14,13 +14,10 @@ export async function create(key, uri, extra) {
   assureResponse(res);
 
   const newItem = await res.json();
-  let items = await get(key) ?? [];
-  items.unshift(newItem);
-  await set(key, items);
   return newItem;
 }
 
-export async function update(key, uri, updates) {
+export async function update(uri, updates) {
   const res = await fetch(`${host}${baseUri}${uri}`, {
     method: "PUT",
     headers: {

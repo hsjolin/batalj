@@ -34,6 +34,8 @@ COPY --from=build /app/db ./db
 COPY --from=build /app/websockets ./websockets
 COPY --from=build /app/utils ./utils
 COPY --from=build /app/public ./public
+COPY --from=build /app/middleware ./middleware
+COPY --from=build /app/services ./services
 
 # Expose port
 EXPOSE 3000

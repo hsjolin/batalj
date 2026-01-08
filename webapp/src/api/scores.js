@@ -20,9 +20,9 @@ export async function getScore(groupSlug, competitionId, activityId, scoreId) {
 }
 
 export async function createScore(params, data) {
-  return await create("score", `/groups/${params.groupSlug}/competitions/${params.competitionId}/activities/${params.activityId}/scores`, data);
+  return await create(`/groups/${params.groupSlug}/competitions/${params.competitionId}/activities/${params.activityId}/scores`, data);
 }
 
 export async function updateScore(params, updates) {
-  return await update("score", params.scoreId, `/groups/${params.groupSlug}/competitions/${params.competitionId}/activities/${params.activityId}/scores/${params.scoreId}`, updates);
+  return await update(`/groups/${params.groupSlug}/competitions/${params.competitionId}/activities/${params.activityId}/scores/${params.scoreId}`, updates);
 }

@@ -57,17 +57,23 @@ export default function Contact() {
 
         <div>
           <Form action="edit">
-            <button type="submit">Edit</button>
+            <button type="submit">
+              <span className="material-icons">edit</span>
+              Redigera
+            </button>
           </Form>
           <Form
             method="post"
             onSubmit={(event) => {
-              if (!confirm("Please confirm you want to delete this record.")) {
+              if (!confirm("Vill du verkligen ta bort denna kontakt?")) {
                 event.preventDefault();
               }
             }}
           >
-            <button type="submit" name="delete-intent">Delete</button>
+            <button type="submit" name="delete-intent">
+              <span className="material-icons">delete</span>
+              Ta bort
+            </button>
           </Form>
         </div>
       </div>

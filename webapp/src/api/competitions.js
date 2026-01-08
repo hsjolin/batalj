@@ -20,11 +20,11 @@ export async function getCompetition(groupSlug, competitionId) {
 }
 
 export async function createCompetition(groupSlug) {
-  return await create("competitions", `/groups/${groupSlug}/competitions`);
+  return await create(`/groups/${groupSlug}/competitions`);
 }
 
 export async function updateCompetition(id, groupSlug, updates) {
-  return await update("competitions", `/groups/${groupSlug}/competitions/${id}`, updates);
+  return await update(`/groups/${groupSlug}/competitions/${id}`, updates);
 }
 
 export async function getCompetitionStatistics(groupSlug, competitionId) {

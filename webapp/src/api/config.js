@@ -2,8 +2,9 @@ export const baseUri = "/api/v1";
 export const host = import.meta.env.DEV
     ? "http://localhost:3000"
     : "";
+    
 export const wsHost = import.meta.env.DEV
-    ? "ws://localhost:3000/ws"
+    ? "ws://localhost:3000"
     : `${window.location.protocol === 'https:' 
         ? 'wss://' 
         : 'ws://'}${window.location.host}/ws`;

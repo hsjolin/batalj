@@ -91,7 +91,7 @@ export default function CompetitionStatistics() {
                     <div className="activity-results-section">
                         <h2>
                             <span className="material-icons">sports_score</span>
-                            Aktivitetsresultat
+                            Resultat per gren
                         </h2>
                         <div className="activity-breakdown-grid">
                             {sortedStats.map(stat => (
@@ -113,7 +113,7 @@ export default function CompetitionStatistics() {
                                             ))}
                                         </div>
                                     ) : (
-                                        <p className="no-results">Inga aktivitetsresultat</p>
+                                        <p className="no-results">Inga resultat</p>
                                     )}
                                 </div>
                             ))}
