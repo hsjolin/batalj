@@ -56,9 +56,6 @@ export interface Score {
     result: number;
     time1?: number;
     time2?: number;
-    isRunning?: boolean;
-    isRunning1?: boolean;
-    isRunning2?: boolean;
 }
 
 // Legacy alias for backwards compatibility

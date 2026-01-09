@@ -59,9 +59,6 @@ export async function loader({ params }) {
       result: score?.result,
       time1: score?.time1,
       time2: score?.time2,
-      isRunning: score?.isRunning,
-      isRunning1: score?.isRunning1,
-      isRunning2: score?.isRunning2,
       scoreId: score?._id
     };
   });
@@ -166,16 +163,13 @@ export default function Activity() {
   );
 }
 
-async function submitScore(result, time1, time2, scoreId, contactId, param, isRunning, isRunning1, isRunning2) {
+async function submitScore(result, time1, time2, scoreId, contactId, param) {
   const params = { ...param, ...{ scoreId, contactId } };
   const data = {};
 
   if (result !== null) data.result = result;
   if (time1 !== null) data.time1 = time1;
   if (time2 !== null) data.time2 = time2;
-  if (isRunning !== undefined) data.isRunning = isRunning;
-  if (isRunning1 !== undefined) data.isRunning1 = isRunning1;
-  if (isRunning2 !== undefined) data.isRunning2 = isRunning2;
   data.contactId = contactId;
 
   if (!scoreId) {
@@ -203,12 +197,10 @@ function getActivityTypeLabel(activityType) {
   }
 }
 
-function Timer({ value, onChange, onSave, isRunning: externalIsRunning }) {
+function Timer({ value, onChange, onSave }) {
+  const [isRunning, setIsRunning] = useState(false);
   const [timeSeconds, setTimeSeconds] = useState(value || 0);
   const [displayTime, setDisplayTime] = useState(secondsToTimeString(value || 0));
-
-  // Use external isRunning state if provided (for syncing across users)
-  const isRunning = externalIsRunning !== undefined ? externalIsRunning : false;
 
   // Update display when value prop changes (e.g., from websocket)
   useEffect(() => {
@@ -241,11 +233,12 @@ function Timer({ value, onChange, onSave, isRunning: externalIsRunning }) {
         return;
       }
     }
-    onSave(timeSeconds, true); // Pass true to indicate timer should start
+    setIsRunning(true);
   };
 
   const handleStop = () => {
-    onSave(timeSeconds, false); // Pass false to indicate timer should stop
+    setIsRunning(false);
+    onSave(timeSeconds);
   };
 
   const handleReset = () => {
@@ -255,9 +248,10 @@ function Timer({ value, onChange, onSave, isRunning: externalIsRunning }) {
         return;
       }
     }
+    setIsRunning(false);
     setTimeSeconds(0);
     setDisplayTime("00:00:00");
-    onSave(0, false); // Reset to 0 and stop timer
+    onSave(0);
   };
 
   const handleManualChange = (e) => {
@@ -332,42 +326,36 @@ function ContactResult({ contact, activityType }) {
   const isTimeActivity = activityType === "TIME_LONG_BETTER" || activityType === "TIME_SHORT_BETTER";
 
   // Save function for timer
-  const handleTimerSave = async (seconds, isRunning) => {
+  const handleTimerSave = async (seconds) => {
     await submitScore(
       seconds,
       null,
       null,
       contact.scoreId,
       contact._id,
-      params,
-      isRunning
+      params
     );
   };
 
-  const handleTimer1Save = async (seconds, isRunning) => {
+  const handleTimer1Save = async (seconds) => {
     await submitScore(
       null,
       seconds,
       null,
       contact.scoreId,
       contact._id,
-      params,
-      undefined,
-      isRunning
+      params
     );
   };
 
-  const handleTimer2Save = async (seconds, isRunning) => {
+  const handleTimer2Save = async (seconds) => {
     await submitScore(
       null,
       null,
       seconds,
       contact.scoreId,
       contact._id,
-      params,
-      undefined,
-      undefined,
-      isRunning
+      params
     );
   };
 
@@ -409,7 +397,6 @@ function ContactResult({ contact, activityType }) {
             value={contact.result || 0}
             onChange={handleTimerChange}
             onSave={handleTimerSave}
-            isRunning={contact.isRunning}
           />
         ) : isTimeMatching ? (
           <>
@@ -419,7 +406,6 @@ function ContactResult({ contact, activityType }) {
                 value={contact.time1 || 0}
                 onChange={() => {}}
                 onSave={handleTimer1Save}
-                isRunning={contact.isRunning1}
               />
             </div>
             <div>
@@ -428,7 +414,6 @@ function ContactResult({ contact, activityType }) {
                 value={contact.time2 || 0}
                 onChange={() => {}}
                 onSave={handleTimer2Save}
-                isRunning={contact.isRunning2}
               />
             </div>
           </>
