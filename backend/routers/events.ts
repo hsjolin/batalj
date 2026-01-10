@@ -10,10 +10,12 @@ import {
     getEvents,
 } from "../db";
 import eventRouter from "./event";
+import { requireAuth } from "../middleware/auth";
 
 export default function eventsRouter(): Router {
     const router = Router();
     router
+        .use(requireAuth)
         .get("/", async (req, res, _) => {
             const events = await getEvents(getCompetition(req)._id!.toString());
             res.json(events);

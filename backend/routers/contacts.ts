@@ -6,10 +6,12 @@ import {
     getContacts 
 } from "../db";
 import contactRouter from "./contact";
+import { requireAuth } from "../middleware/auth";
 
 export default function contactsRouter(): Router {
     const router = Router();
     router
+        .use(requireAuth)
         .get("/", async (req, res, _) => {
             const contacts = await getContacts(getGroup(req)._id!);
             res.json(contacts);

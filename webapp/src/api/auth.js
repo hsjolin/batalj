@@ -12,18 +12,6 @@ export async function login(groupSlug, password) {
   return await res.json();
 }
 
-export async function switchContact(contactId) {
-  const res = await fetch(`${host}${baseUri}/auth/switch-contact`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
-    body: JSON.stringify({ contactId }),
-  });
-
-  assureResponse(res);
-  return await res.json();
-}
-
 export async function verifyToken(token) {
   const res = await fetch(`${host}${baseUri}/auth/verify-token/${token}`, {
     method: "GET",
@@ -37,15 +25,6 @@ export async function verifyToken(token) {
 export async function logout() {
   const res = await fetch(`${host}${baseUri}/auth/logout`, {
     method: "POST",
-    credentials: "include",
-  });
-
-  assureResponse(res);
-  return await res.json();
-}
-
-export async function getCurrentUser() {
-  const res = await fetch(`${host}${baseUri}/auth/me`, {
     credentials: "include",
   });
 

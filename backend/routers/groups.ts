@@ -1,35 +1,42 @@
 import { Router } from "express";
-import { setError, setGroup } from "../utils";
+import { setCache, setError, setGroup } from "../utils";
 import {
-    createContact,
     createGroup,
-    deleteGroup,
+    generateUniqueSlug,
     getGroupById,
 } from "../db";
 import groupRouter from "./group";
+import { hashPassword, requireAuth } from "../middleware/auth";
+import { PendingGroup } from "../models";
 
 export default function groupsRouter(): Router {
     const router = Router();
     router
-        // .post("/groups", async (req, res, _) => {
-        //     const group = await createGroup(req.body);
-        //     if (group && group._id) {
-        //         const contact = await createContact({
-        //             first: `${group?.name}`,
-        //             last: "användare",
-        //             notes: "Detta är en första användare som skapats i gruppen, uppdatera denna och gör den till din 👍️",
-        //             groupId: group._id,
-        //             avatar: ""
-        //         });
+        .post("/groups/newSlug", async (req, res, _) => {
+            const slug = await generateUniqueSlug(req.body.name);
+            if(!slug) {
+                setError(req, `Unable to generate unique slug from ${req.body.name}`);
+                return;
+            } 
+            
+            const pendingGroup: PendingGroup = {
+                name: req.body.name,
+                passwordHash: hashPassword(req.body.password),
+                slug: slug
+            };
 
-        //         if(!contact) {
-        //             await deleteGroup(group._id.toString())
-        //             throw Error("Unable to create group");
-        //         }
-        //     }
+            setCache(slug, pendingGroup);
+            res.json({ slug });
+        })
+        .use(requireAuth)
+        .post("/groups", async (req, res, _) => {
+            const group = await createGroup(req.body);
+            if (group && group._id) {
+                res.json(group);
+            }
 
-        //     res.json(group);
-        // })
+            setError(req, `Unable to create group ${req.body.name}`);
+        })
         .use("/groups/:groupId", async (req, res, next) => {
             const group = await getGroupById(req.params.groupId);
             if (group) {

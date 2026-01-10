@@ -7,7 +7,8 @@ import { getError, getGroup, setError, setGroup } from "../utils";
 import { Request, ParamsDictionary } from "express-serve-static-core";
 import { ParsedQs } from "qs";
 import { EntityType, onDataUpdated } from ".";
-import { hashPassword } from "../middleware/auth";
+import { hashPassword, requireAuth } from "../middleware/auth";
+import groupsRouter from "./groups";
 
 export default function api() {
     const router = Router();
@@ -30,25 +31,9 @@ function apiV1() {
         .get("/health", async (_, res, __) => {
             res.json({result: "Everything is alright ❤️💚"})
         })
+        .use("/auth", authRouter())
         .use(cookieParser())
-        .post("/groups", async (req, res, _) => {
-            const { name, password } = req.body;
-
-            if (!name || !password) {
-                return res.status(400).json({ error: "Name and password required" });
-            }
-
-            const slug = await generateUniqueSlug(name);
-            const group = await createGroup({
-                name,
-                notes: '',
-                slug,
-                password: hashPassword(password),
-                inviteTokens: []
-            });
-
-            res.json(group);
-        })
+        .use(groupsRouter)
         .use((req, res, next) => {
             if (["POST", "PUT", "DELETE"].includes(req.method)) {
                 res.on("finish", () => {
@@ -67,7 +52,6 @@ function apiV1() {
 
             next();
         })
-        .use("/auth", authRouter())
         .use("/groups/:groupSlug", async (req, res, next) => {
             const group = await getGroupBySlug(req.params.groupSlug);
             if (group) {

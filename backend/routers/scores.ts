@@ -8,10 +8,12 @@ import {
     getEventScores,
     updateScore
 } from "../db";
+import { requireAuth } from "../middleware/auth";
 
 export default function scoresRouter(): Router {
     const router = Router();
     router
+        .use(requireAuth)
         .get("/", async (req, res, _) => {
             const event = getEvent(req);
             const scores = await getEventScores(event._id!.toString());

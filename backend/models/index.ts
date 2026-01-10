@@ -26,6 +26,12 @@ export interface Group {
     inviteTokens?: InviteToken[];
 }
 
+export interface PendingGroup {
+    name: string;
+    slug: string;
+    passwordHash: string;
+}
+
 export interface Competition {
     _id?: ObjectId;
     groupId: ObjectId;

@@ -107,7 +107,7 @@ export default function CompetitionStatistics() {
                                                     </div>
                                                     <div className="activity-stats">
                                                         <span className="placement">#{activity.placement}</span>
-                                                        <span className="points">{activity.points} p</span>
+                                                        <span className="points"></span>
                                                     </div>
                                                 </div>
                                             ))}

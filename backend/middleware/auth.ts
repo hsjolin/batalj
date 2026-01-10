@@ -1,7 +1,8 @@
 import { Request, Response, NextFunction } from "express";
-import { getContactById } from "../db";
+import { getGroupById } from "../db";
 import crypto from "crypto";
 
+export const cookieName = "x-auth-token";
 /**
  * Hash a password using SHA256
  */
@@ -17,22 +18,24 @@ export function verifyPassword(password: string, hash: string): boolean {
 }
 
 /**
- * Middleware to require authentication via contactId cookie
+ * Middleware to require authentication via groupId cookie
  */
 export async function requireAuth(req: Request, res: Response, next: NextFunction) {
-    const contactId = (req as any).cookies?.contactId;
+    const groupId = req.cookies
+        ? req.cookies[cookieName]
+        : undefined;
 
-    if (!contactId) {
+    if (!groupId) {
         return res.status(401).json({ error: "Not authenticated" });
     }
 
-    const contact = await getContactById(contactId);
-    if (!contact) {
+    const group = await getGroupById(groupId);
+    if (!group) {
         return res.status(401).json({ error: "Invalid authentication" });
     }
 
     // Store contact in request context
-    (req as any).currentContact = contact;
+    (req as any).currentGroup = group;
     next();
 }
 

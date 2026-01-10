@@ -5,8 +5,10 @@ import {
     Group,
     Activity,
     Event as EventModel,
-    Score
+    Score,
+    PendingGroup
 } from "../models";
+import { getCached } from "../utils";
 
 var _client: MongoClient | null;
 
@@ -392,8 +394,8 @@ export async function getGroupBySlug(slug: string): Promise<Group | null> {
 }
 
 export async function isSlugAvailable(slug: string): Promise<boolean> {
-    const existing = await getGroupBySlug(slug);
-    return existing === null;
+    return (await getGroupBySlug(slug)) != null
+        || getCached<PendingGroup>(slug) != null;
 }
 
 export function makeSlug(baseSlug: string): string {

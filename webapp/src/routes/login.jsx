@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Form, redirect, useNavigate, useSearchParams, useActionData } from "react-router-dom";
-import { login, verifyToken, createGroup, createContact } from "../api";
+import { login, verifyToken, createUniqueSlug } from "../api";
 
 export async function action({ request }) {
     const formData = await request.formData();
@@ -11,23 +11,12 @@ export async function action({ request }) {
     if (intent === "create-group") {
         const groupName = formData.get("groupName");
         try {
-            const group = await createGroup({ name: groupName, password });
-            if (group && group._id) {
-                const contact = await createContact(group.slug,
-                    {
-                        first: `${group?.name}`,
-                        last: "användare",
-                        notes: "Detta är en första användare som skapats i gruppen, uppdatera denna och gör den till din 👍️",
-                        groupId: group._id,
-                        avatar: ""
-                    });
-
-                if (!contact) {
-                    throw Error("Det gick inte att skapa en kontakt");
-                }
-            }
-
-            await login(group.slug, password);
+            const newSlug = await createUniqueSlug({
+                name: groupName,
+                password: password
+            });
+            
+            await login(newSlug, password);
             return redirect(`/group/${group.slug}`);
         } catch (error) {
             return { error: "Kunde inte skapa grupp" };

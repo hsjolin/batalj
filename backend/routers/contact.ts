@@ -4,10 +4,12 @@ import {
     deleteContact,
     updateContact
 } from "../db";
+import { requireAuth } from "../middleware/auth";
 
 export default function contactRouter(): Router {
     const router = Router();
     router
+        .use(requireAuth)
         .get("/", (req, res, _) => {
             const contact = getContact(req);
             res.json(contact);

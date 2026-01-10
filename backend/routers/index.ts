@@ -2,6 +2,7 @@ import express, { Application, Request, Response, NextFunction } from "express";
 import { json } from "body-parser";
 import api from "./api";
 import { resolve } from "path";
+import { requireAuth } from "../middleware/auth";
 
 var _dataUpdatedListener = (c: DataUpdatedContext) => { };
 

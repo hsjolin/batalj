@@ -6,10 +6,12 @@ import {
     getCompetitionStatistics
 } from "../db";
 import eventsRouter from "./events";
+import { requireAuth } from "../middleware/auth";
 
 export default function competitionRouter(): Router {
     const router = Router();
     router
+        .use(requireAuth)
         .get("/", (req, res, _) => {
             const competition = getCompetition(req);
             res.json(competition);

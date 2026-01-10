@@ -1,6 +1,26 @@
 import { Request } from "express";
 import { Competition, Contact, Event, Activity, Group } from "../models";
 
+const cache = new Map<string, { data: any, expires: number }>();
+export function getCached<T>(key: string): T | null {
+    const cached = cache.get(key);
+    if (!cached) return null;
+
+    if (Date.now() > cached.expires) {
+        cache.delete(key);
+        return null;
+    }
+
+    return cached.data;
+}
+
+export function setCache(key: string, data: any, ttlMinutes: number = 5) {
+    cache.set(key, {
+        data,
+        expires: Date.now() + (ttlMinutes * 60 * 1000)
+    });
+}
+
 export function getGroup(req: Request): Group {
     return get<Group>("Group", req);
 }
@@ -45,7 +65,7 @@ export const setActivity = setEvent;
 //     set("EntityType", event, req);
 // }
 
-export function setError(req: Request, message:string): void {
+export function setError(req: Request, message: string): void {
     set("Error", message, req);
 }
 

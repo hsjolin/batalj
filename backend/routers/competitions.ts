@@ -6,11 +6,13 @@ import {
     getCompetitions,
 } from "../db";
 import competitionRouter from "./competition";
+import { requireAuth } from "../middleware/auth";
 
 
 export default function competitionsRouter(): Router {
     const router = Router();
     router
+        .use(requireAuth)
         .get("/", async (req, res, _) => {
             const competitions = await getCompetitions(getGroup(req)._id?.toString()!);
             res.json(competitions);

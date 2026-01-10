@@ -11,7 +11,7 @@ import {
     getGroup
 } from "../utils";
 
-import { generateInviteToken } from "../middleware/auth";
+import { generateInviteToken, requireAuth } from "../middleware/auth";
 import { sendInviteEmail } from "../services/email";
 import competitionsRouter from "./competitions";
 import contactsRouter from "./contacts";
@@ -19,6 +19,7 @@ import contactsRouter from "./contacts";
 export default function groupRouter() {
     const router = Router();
     router
+        .use(requireAuth)
         .get("/", (req, res, _) => {
             const group = getGroup(req);
             res.json(group);

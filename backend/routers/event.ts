@@ -5,10 +5,12 @@ import {
     updateEvent,
 } from "../db";
 import scoresRouter from "./scores";
+import { requireAuth } from "../middleware/auth";
 
 export default function eventRouter(): Router {
     const router = Router();
     router
+        .use(requireAuth)
         .get("/", (req, res, _) => {
             const event = getEvent(req);
             res.json(event);

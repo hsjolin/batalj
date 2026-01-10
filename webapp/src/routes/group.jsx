@@ -22,22 +22,19 @@ import {
     getGroup,
     getContacts,
     getCompetitions,
-    switchContact,
-    sendInvite,
-    getCurrentUser
+    sendInvite
 } from "../api";
 
 export async function loader({ request, params }) {
 
     // Fetch directly from API to ensure fresh data
-    const [group, currentUser, contacts, competitions] = await Promise.all([
+    const [group, contacts, competitions] = await Promise.all([
         getGroup(params.groupSlug),
-        getCurrentUser(),
         getContacts(params.groupSlug),
         getCompetitions(params.groupSlug)
     ]);
     
-    return { contacts, competitions, group, currentUser };
+    return { contacts, competitions, group };
 }
 
 export async function action(q) {
@@ -53,10 +50,6 @@ export async function action(q) {
         case "create-competition":
             const competition = await createCompetition(params.groupSlug);
             return redirect(`competitions/${competition._id}/edit`);
-        case "switch-contact":
-            const contactId = formData.get("contactId");
-            await switchContact(contactId);
-            return redirect(`/group/${params.groupSlug}`);
         case "send-invite":
             const email = formData.get("email");
             await sendInvite(params.groupSlug, email);
@@ -68,7 +61,7 @@ export default function Group() {
     const navigation = useNavigation();
     const params = useParams();
 
-    const { contacts, competitions, group, currentUser } = useLoaderData();
+    const { contacts, competitions, group } = useLoaderData();
 
     const [showInviteModal, setShowInviteModal] = useState(false);
     const [inviteEmail, setInviteEmail] = useState("");
@@ -90,9 +83,9 @@ export default function Group() {
             }
         );
 
-        // return () => {
-        //     removeWebsocketListener(listenerRef);
-        // };
+        return () => {
+            removeWebsocketListener(listenerRef);
+        };
     }, []);
 
     const handleInvite = async (e) => {
@@ -123,31 +116,6 @@ export default function Group() {
             </button>
 
             <div id="sidebar" className={mobileMenuOpen ? 'mobile-open' : ''}>
-                <div id="group-header">
-                    <div id="user-controls">
-                        <select
-                            value={currentUser?.contactId || ""}
-                            onChange={(e) => {
-                                const form = new FormData();
-                                form.append("intent", "switch-contact");
-                                form.append("contactId", e.target.value);
-                                fetch(window.location.pathname, {
-                                    method: "POST",
-                                    body: form,
-                                    credentials: "include"
-                                }).then(() => revalidator.revalidate());
-                            }}>
-                            {contacts.map(contact => (
-                                <option key={contact._id} value={contact._id}>
-                                    {contact.first && contact.last
-                                        ? `${contact.first} ${contact.last}`
-                                        : contact.first || contact.last || "Namnlös"}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-                </div>
-
                 {showInviteModal && (
                     <div className="modal" onClick={() => setShowInviteModal(false)}>
                         <div className="modal-content card" onClick={(e) => e.stopPropagation()}>
