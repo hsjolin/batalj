@@ -36,9 +36,27 @@ export function configure(app: Application) {
 
     app
         .get("/", (_, res, __) => {
+            // Prevent caching of index.html
+            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+            res.setHeader('Pragma', 'no-cache');
+            res.setHeader('Expires', '0');
             res.sendFile(resolve(__dirname, "../index.html"));
         })
-        .use(express.static("public"))
+        .use(express.static("public", {
+            // In development, disable caching completely
+            // In production, use short cache with etag validation
+            setHeaders: (res, _) => {
+                if (process.env.NODE_ENV === 'production') {
+                    // Cache assets for 1 hour in production, but require revalidation
+                    res.setHeader('Cache-Control', 'public, max-age=3600, must-revalidate');
+                } else {
+                    // No caching in development
+                    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+                    res.setHeader('Pragma', 'no-cache');
+                    res.setHeader('Expires', '0');
+                }
+            }
+        }))
         .use(json())
         .use((req, res, next) => {
             const origin = req.headers.origin;

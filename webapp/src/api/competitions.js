@@ -27,6 +27,9 @@ export async function updateCompetition(id, groupSlug, updates) {
   return await update(`/groups/${groupSlug}/competitions/${id}`, updates);
 }
 
+export async function deleteCompetition(id, groupSlug) {
+  return await deleteItem(`/groups/${groupSlug}/competitions/${id}`);
+}
 export async function getCompetitionStatistics(groupSlug, competitionId) {
   const res = await fetch(`${host}${baseUri}/groups/${groupSlug}/competitions/${competitionId}/statistics`, {
     credentials: "include",

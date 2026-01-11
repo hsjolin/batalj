@@ -403,7 +403,7 @@ function ContactResult({ contact, activityType, isEditMode }) {
 
     // If not in edit mode, just display the information
     if (!isEditMode) {
-        const timeDiff = isTimeMatching 
+        const timeDiff = isTimeMatching
             ? Math.abs(Math.abs(contact.time1 || 0) - Math.abs(contact.time2 || 0))
             : 0;
 
@@ -419,7 +419,7 @@ function ContactResult({ contact, activityType, isEditMode }) {
                         <>
                             <p>Tid 1: {secondsToTimeString(contact.time1 || 0)}</p>
                             <p>Tid 2: {secondsToTimeString(contact.time2 || 0)}</p>
-                            <p>Skillnad: {timeDiff} {timeDiff == 1 ? "sekund": "sekunder"}</p>
+                            <p>Skillnad: {timeDiff} {timeDiff == 1 ? "sekund" : "sekunder"}</p>
                         </>
                     ) : (
                         <p>Resultat: {contact.result || '-'}</p>

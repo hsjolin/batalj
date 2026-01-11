@@ -16,7 +16,8 @@ import {
     createActivity,
     getContacts,
     getCompetition,
-    getGroup
+    getGroup,
+    deleteCompetition
 } from "../api";
 
 import {
@@ -42,6 +43,9 @@ export async function action({ request, params }) {
         case "create-activity":
             const activity = await createActivity(params);
             return redirect(`activities/${activity._id}/edit`);
+        case "delete-competition":
+            await deleteCompetition(params.competitionId, params.groupSlug);
+            return redirect(`/group/${params.groupSlug}`);
     }
 }
 
@@ -126,7 +130,7 @@ export default function Competition() {
                                                                 : ""}
                                                     onClick={() => setMobileMenuOpen(false)}>
                                                     <span className="material-icons">sports_score</span>
-                                                    {activity.name || <i>Aktivitet utan namn</i>}
+                                                    {activity.name || <i>Gren utan namn</i>}
                                                 </NavLink>
                                             </li>
                                         ))}

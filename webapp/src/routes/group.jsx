@@ -33,7 +33,7 @@ export async function loader({ request, params }) {
         getContacts(params.groupSlug),
         getCompetitions(params.groupSlug)
     ]);
-    
+
     return { contacts, competitions, group };
 }
 
@@ -53,7 +53,8 @@ export async function action(q) {
         case "send-invite":
             const email = formData.get("email");
             await sendInvite(params.groupSlug, email);
-            return { inviteSent: true };
+        default:
+            return null;
     }
 }
 
@@ -203,7 +204,7 @@ export default function Group() {
                         </button>
                         {showContacts && (
                             <div className="menu-section-content">
-                                {contacts.length ? (
+                                <Form method="post">
                                     <ul>
                                         {contacts.map(contact => (
                                             <li key={contact._id}>
@@ -224,28 +225,24 @@ export default function Group() {
                                             </li>
                                         ))}
                                         <li>
-                                            <Form method="post">
-                                                <button
-                                                    type="submit"
-                                                    name="intent"
-                                                    value="create-contact"
-                                                    className="text"
-                                                    onClick={() => setMobileMenuOpen(false)}>
-                                                    <span className="material-icons">add</span>
-                                                    Ny kontakt
-                                                </button>
-                                            </Form>
+                                            <button
+                                                type="submit"
+                                                name="intent"
+                                                value="create-contact"
+                                                className="text"
+                                                onClick={() => setMobileMenuOpen(false)}>
+                                                <span className="material-icons">add</span>
+                                                Ny kontakt
+                                            </button>
                                         </li>
                                         <li>
-                                            <button className="text" onClick={() => setShowInviteModal(true)}>
+                                            <button type="button" className="text" onClick={() => setShowInviteModal(true)}>
                                                 <span className="material-icons">mail</span>
                                                 Bjud in
                                             </button>
                                         </li>
                                     </ul>
-                                ) : (
-                                    <p className="empty-state">Inga kontakter</p>
-                                )}
+                                </Form>
                             </div>
                         )}
                     </div>

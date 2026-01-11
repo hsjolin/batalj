@@ -16,8 +16,8 @@ export async function action({ request }) {
                 password: password
             });
             
-            await login(newSlug, password);
-            return redirect(`/group/${group.slug}`);
+            await login(newSlug.slug, password);
+            return redirect(`/group/${newSlug.slug}`);
         } catch (error) {
             return { error: "Kunde inte skapa grupp" };
         }

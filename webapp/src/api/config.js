@@ -17,7 +17,7 @@ export function assureResponse(res) {
   }
 
   if (res.status == 401 && window.location.pathname !== "/") {
-    redirect("/");
+    window.location.href = "/";
     return;
   }
 

@@ -10,15 +10,15 @@ interface EmailConfig {
 
 function getEmailConfig(): EmailConfig {
     return {
-        host: process.env.SMTP_HOST || 'localhost',
-        port: parseInt(process.env.SMTP_PORT || '587'),
-        user: process.env.SMTP_USER || '',
-        password: process.env.SMTP_PASSWORD || '',
-        from: process.env.SMTP_FROM || 'noreply@batalj.com'
+        host: process.env.SMTP_HOST || '192.168.77.236',
+        port: parseInt(process.env.SMTP_PORT || '25'),
+        user: process.env.SMTP_USER || 'mail',
+        password: process.env.SMTP_PASSWORD || 'Postman25',
+        from: process.env.SMTP_FROM || 'henrik@familjensjolin.com'
     };
 }
 
-export async function sendInviteEmail(email: string, groupSlug: string, groupName: string, token: string): Promise<void> {
+export async function sendInviteEmail(email: string, groupName: string, token: string): Promise<void> {
     const config = getEmailConfig();
 
     const transporter = nodemailer.createTransport({
@@ -30,8 +30,8 @@ export async function sendInviteEmail(email: string, groupSlug: string, groupNam
         }
     });
 
-    const baseUrl = process.env.BASE_URL || 'http://localhost:3000';
-    const inviteUrl = `${baseUrl}/group/${groupSlug}?token=${token}`;
+    const baseUrl = process.env.BASE_URL || 'http://localhost:5173';
+    const inviteUrl = `${baseUrl}/?token=${token}`;
 
     await transporter.sendMail({
         from: config.from,

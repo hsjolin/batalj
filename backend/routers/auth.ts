@@ -66,8 +66,7 @@ export default function authRouter(): Router {
 
         res.json({
             success: true,
-            groupSlug: tokenData.group.slug,
-            email: tokenData.email
+            groupSlug: tokenData.group.slug
         });
     });
 

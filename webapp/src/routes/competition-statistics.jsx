@@ -1,6 +1,6 @@
 import { useLoaderData, Form, useParams, useRevalidator } from "react-router-dom";
 import { useEffect } from "react";
-import { getCompetitionStatistics, getCompetition } from "../api";
+import { getCompetitionStatistics, getCompetition, deleteContact } from "../api";
 import { addWebsocketListener, removeWebsocketListener } from "../websocket";
 
 export async function loader({ params }) {
@@ -33,6 +33,7 @@ export default function CompetitionStatistics() {
             removeWebsocketListener(listenerRef);
         };
     }, []);
+
 
     // Statistics are already sorted by backend with tie-breaking logic
     const sortedStats = statistics;
@@ -128,19 +129,23 @@ export default function CompetitionStatistics() {
             )}
             <div className="page-actions">
                 <Form action="edit">
-                    <button type="submit" className="icon-button" title="Redigera aktivitet">
+                    <button type="submit" className="icon-button" title="Redigera tävling">
                         <span className="material-icons">edit</span>
                     </button>
                 </Form>
                 <Form
                     method="post"
-                    action="destroy"
                     onSubmit={(e) => {
                         if (!confirm(`Vill du verkligen ta bort ${competition.name ?? ""}`)) {
                             e.preventDefault();
                         }
                     }}>
-                    <button type="submit" className="icon-button delete" title="Ta bort aktivitet">
+                    <button
+                        type="submit"
+                        name="intent"
+                        value="delete-competition"
+                        className="icon-button delete"
+                        title="Ta bort tävling">
                         <span className="material-icons">delete</span>
                     </button>
                 </Form>

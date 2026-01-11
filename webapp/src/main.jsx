@@ -138,7 +138,7 @@ const router = createBrowserRouter([
   }
 ]);
 
-window.documentTitle = "BK";
+window.documentTitle = "Batalj";
 document.title = window.documentTitle;
 
 // Initialize offline functionality

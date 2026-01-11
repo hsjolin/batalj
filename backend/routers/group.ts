@@ -46,7 +46,7 @@ export default function groupRouter() {
             await addInviteToken(group._id!.toString(), token, email);
 
             try {
-                await sendInviteEmail(email, group.slug, group.name, token);
+                await sendInviteEmail(email, group.name, token);
                 res.json({ success: true });
             } catch (error) {
                 console.error("Failed to send invite email:", error);

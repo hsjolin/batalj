@@ -394,8 +394,8 @@ export async function getGroupBySlug(slug: string): Promise<Group | null> {
 }
 
 export async function isSlugAvailable(slug: string): Promise<boolean> {
-    return (await getGroupBySlug(slug)) != null
-        || getCached<PendingGroup>(slug) != null;
+    return (await getGroupBySlug(slug)) == null
+        && getCached<PendingGroup>(slug) == null;
 }
 
 export function makeSlug(baseSlug: string): string {
@@ -453,8 +453,7 @@ export async function addInviteToken(groupId: string, token: string, email: stri
 export async function getInviteToken(token: string): Promise<{ group: Group; email: string } | null> {
     return await exec(async db => {
         const result = await db.collection("groups").findOne({
-            "inviteTokens.token": token,
-            "inviteTokens.usedAt": { $exists: false }
+            "inviteTokens.token": token
         });
 
         if (!result) {

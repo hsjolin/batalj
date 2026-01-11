@@ -33,7 +33,7 @@ function apiV1() {
         })
         .use("/auth", authRouter())
         .use(cookieParser())
-        .use(groupsRouter)
+        .use(groupsRouter())
         .use((req, res, next) => {
             if (["POST", "PUT", "DELETE"].includes(req.method)) {
                 res.on("finish", () => {
