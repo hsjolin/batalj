@@ -1,7 +1,7 @@
 {
-  "name": "Batalj - Familjetävlingar",
+  "name": "Batalj - Tävlingar",
   "short_name": "Batalj",
-  "description": "Familjetävlingar och aktiviteter",
+  "description": "Tävlingar och aktiviteter",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FFFFFF",

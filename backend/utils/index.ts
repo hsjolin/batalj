@@ -2,15 +2,29 @@ import { Request } from "express";
 import { Competition, Contact, Event, Activity, Group } from "../models";
 
 const cache = new Map<string, { data: any, expires: number }>();
-export function getCached<T>(key: string): T | null {
-    const cached = cache.get(key);
-    if (!cached) return null;
 
-    if (Date.now() > cached.expires) {
-        cache.delete(key);
-        return null;
+setInterval(() => {
+    const now = Date.now();
+    let deletedCount = 0;
+
+    for (const [key, value] of cache.entries()) {
+        if (now > value.expires) {
+            cache.delete(key);
+            deletedCount++;
+        }
     }
 
+    if (deletedCount > 0) {
+        console.log(`Cache cleanup: removed ${deletedCount} expired entries`);
+    }
+}, 1 * 60 * 1000);
+
+export function getCached<T>(key: string): T | null {
+    const cached = cache.get(key);
+    if (!cached) {
+        return null;
+    }
+    
     return cached.data;
 }
 
