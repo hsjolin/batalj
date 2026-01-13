@@ -3,11 +3,13 @@ const RUNTIME_CACHE = 'batalj-runtime';
 const API_CACHE = 'batalj-api';
 
 // Assets to cache on install
+// Note: Only cache index.html on install. Other assets (JS, CSS) will be cached
+// dynamically by the runtime cache as they are requested.
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
-  '/src/main.jsx',
-  '/src/index.css'
+  '/manifest.json',
+  '/trophy.svg'
 ];
 
 // Install event - precache assets
@@ -48,8 +50,38 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // API requests - cache-first with background sync
+  // API requests
   if (url.pathname.startsWith('/api/')) {
+    // For mutations (POST, PUT, DELETE), always use network and invalidate cache
+    if (request.method !== 'GET') {
+      event.respondWith(
+        fetch(request).then(async (response) => {
+          // If mutation was successful, invalidate related cache entries
+          if (response && response.ok) {
+            const cache = await caches.open(API_CACHE);
+            const keys = await cache.keys();
+
+            // Delete all cached API responses to ensure fresh data
+            // This is aggressive but ensures data consistency
+            await Promise.all(
+              keys.map(key => {
+                const keyUrl = new URL(key.url);
+                if (keyUrl.pathname.startsWith('/api/')) {
+                  return cache.delete(key);
+                }
+              })
+            );
+          }
+          return response;
+        }).catch((error) => {
+          console.error('[ServiceWorker] Mutation failed:', error);
+          throw error;
+        })
+      );
+      return;
+    }
+
+    // For GET requests, use cache-first with background update
     event.respondWith(
       caches.match(request).then((cachedResponse) => {
         // Return cached response immediately if available
@@ -73,7 +105,7 @@ self.addEventListener('fetch', (event) => {
             return response;
           }
 
-          // Cache successful response
+          // Cache successful GET response
           const responseToCache = response.clone();
           caches.open(API_CACHE).then((cache) => {
             cache.put(request, responseToCache);

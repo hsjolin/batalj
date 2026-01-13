@@ -10,11 +10,11 @@ interface EmailConfig {
 
 function getEmailConfig(): EmailConfig {
     return {
-        host: process.env.SMTP_HOST || '192.168.77.236',
+        host: process.env.SMTP_HOST || 'localhost',
         port: parseInt(process.env.SMTP_PORT || '25'),
         user: process.env.SMTP_USER || 'mail',
-        password: process.env.SMTP_PASSWORD || 'Postman25',
-        from: process.env.SMTP_FROM || 'henrik@familjensjolin.com'
+        password: process.env.SMTP_PASSWORD || '',
+        from: process.env.SMTP_FROM || 'noreply@test.com'
     };
 }
 

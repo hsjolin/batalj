@@ -25,6 +25,8 @@ services:
       dockerfile: Dockerfile
     container_name: batalj-backend
     restart: unless-stopped
+    env_file:
+      - .env
     environment:
       - NODE_ENV=production
       - PORT=7700
