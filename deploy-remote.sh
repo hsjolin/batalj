@@ -126,7 +126,7 @@ case $ACTION in
 
         print_message "$GREEN" "Deployment successful!"
         print_message "$YELLOW" "Configure your nginx reverse proxy to point to port 7701"
-        print_message "$YELLOW" "Application will be available at: https://bk.familjensjolin.com"
+        print_message "$YELLOW" "Application will be available at: https://batalj.app"
         ;;
 
     start)

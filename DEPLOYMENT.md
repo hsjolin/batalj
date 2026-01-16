@@ -85,14 +85,14 @@ Webapp-containern exponerar port **7701**.
 
 ### Steg 3: Konfigurera Nginx Reverse Proxy
 
-Konfigurera din Nginx reverse proxy att peka `https://bk.familjensjolin.com` till `http://<unraid-ip>:7701`.
+Konfigurera din Nginx reverse proxy att peka `https://batalj.app` till `http://<unraid-ip>:7701`.
 
 Exempel nginx-konfiguration:
 
 ```nginx
 server {
     listen 443 ssl http2;
-    server_name bk.familjensjolin.com;
+    server_name batalj.app;
 
     # SSL hanteras av din reverse proxy
     ssl_certificate /path/to/cert.pem;

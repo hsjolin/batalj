@@ -40,6 +40,23 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Listen for messages from the app (e.g., WebSocket updates)
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'INVALIDATE_API_CACHE') {
+    console.log('[ServiceWorker] Invalidating API cache due to WebSocket update');
+    caches.open(API_CACHE).then((cache) => {
+      cache.keys().then((keys) => {
+        keys.forEach((key) => {
+          const keyUrl = new URL(key.url);
+          if (keyUrl.pathname.startsWith('/api/')) {
+            cache.delete(key);
+          }
+        });
+      });
+    });
+  }
+});
+
 // Fetch event - cache-first strategy for API, network-first for navigation
 self.addEventListener('fetch', (event) => {
   const { request } = event;

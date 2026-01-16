@@ -2,7 +2,6 @@ import express, { Application, Request, Response, NextFunction } from "express";
 import { json } from "body-parser";
 import api from "./api";
 import { resolve } from "path";
-import { requireAuth } from "../middleware/auth";
 
 var _dataUpdatedListener = (c: DataUpdatedContext) => { };
 
@@ -31,7 +30,7 @@ export type EntityType =
 
 export function configure(app: Application) {
     const allowedOrigins = process.env.NODE_ENV === 'production'
-        ? ['https://bk.familjensjolin.com']
+        ? ['https://batalj.app']
         : ['http://localhost:5173', 'http://localhost:3000'];
 
     app

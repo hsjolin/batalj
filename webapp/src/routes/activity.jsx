@@ -63,6 +63,12 @@ export async function loader({ params }) {
         };
     });
 
+    // Sort by score (highest first), contacts without score at the end
+    contactsWithScore.sort((a, b) => {
+        const scoreA = a.score ?? -Infinity;
+        const scoreB = b.score ?? -Infinity;
+        return scoreB - scoreA;
+    });
     return { activity, contactsWithScore };
 }
 

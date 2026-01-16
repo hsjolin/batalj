@@ -27,7 +27,7 @@ export function openWebsocketConnection(groupSlug) {
         tryReconnect();
     };
 
-    webSocket.onmessage = (messageEvent) => {
+    webSocket.onmessage = async (messageEvent) => {
         console.log("Message received", messageEvent.data);
         var messageObject = JSON.parse(messageEvent.data);
         if (!messageObject) {
@@ -35,11 +35,20 @@ export function openWebsocketConnection(groupSlug) {
         }
 
         // Map "event" to "activity" for backward compatibility
-        const entityType = messageObject.type === "event" 
+        const entityType = messageObject.type === "event"
             ? "activity" : messageObject.type;
 
-        synchronize(entityType === "activity" 
-            ? "activities" 
+        // Invalidate service worker cache before fetching new data
+        if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+            navigator.serviceWorker.controller.postMessage({
+                type: 'INVALIDATE_API_CACHE'
+            });
+            // Small delay to ensure cache is cleared before fetch
+            await new Promise(resolve => setTimeout(resolve, 50));
+        }
+
+        synchronize(entityType === "activity"
+            ? "activities"
             : entityType, messageObject.uri);
 
         webSocketEventCallback({
