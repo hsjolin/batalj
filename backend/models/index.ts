@@ -30,6 +30,7 @@ export interface PendingGroup {
     name: string;
     slug: string;
     passwordHash: string;
+    token: string;
 }
 
 export interface Competition {
@@ -45,6 +46,7 @@ export interface Activity {
     name: string;
     notes: string;
     activityType: ActivityType;
+    targetValue?: number; // For CLOSEST_WINS activity type
 }
 
 export type ActivityType =
@@ -52,7 +54,8 @@ export type ActivityType =
     | "TIME_SHORT_BETTER"
     | "TIME_MATCHING"
     | "POINTS_HIGH_BETTER"
-    | "POINTS_LOW_BETTER";
+    | "POINTS_LOW_BETTER"
+    | "CLOSEST_WINS";
 
 export interface Score {
     _id?: ObjectId;
@@ -60,6 +63,7 @@ export interface Score {
     eventId: ObjectId;
     score: number;
     result: number;
+    adjustment?: number; // Tillägg/avdrag
     time1?: number;
     time2?: number;
 }

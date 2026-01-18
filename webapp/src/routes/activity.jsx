@@ -16,23 +16,38 @@ import {
 import { useEffect, useState } from "react";
 import { addWebsocketListener, removeWebsocketListener } from "../websocket";
 
-// Helper functions for time formatting
+// Helper functions for time formatting (mm:ss:ms format)
 function secondsToTimeString(totalSeconds) {
     if (!totalSeconds || totalSeconds === 0) return "";
-    const hours = Math.floor(totalSeconds / 3600);
-    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const minutes = Math.floor(totalSeconds / 60);
     const seconds = Math.floor(totalSeconds % 60);
-    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    const milliseconds = Math.round((totalSeconds % 1) * 100);
+    return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}:${String(milliseconds).padStart(2, '0')}`;
 }
 
 function timeStringToSeconds(timeString) {
     if (!timeString) return 0;
-    const parts = timeString.split(':');
-    if (parts.length !== 3) return 0;
-    const hours = parseInt(parts[0]) || 0;
-    const minutes = parseInt(parts[1]) || 0;
-    const seconds = parseInt(parts[2]) || 0;
-    return hours * 3600 + minutes * 60 + seconds;
+    let parts = timeString.split(':');
+    if (parts.length !== 3) {
+        parts = timeString.split('.');
+    }
+
+    if (parts.length !== 3) {
+        parts = timeString.split(',');
+    }
+
+    if (parts.length !== 3) {
+        parts = timeString.split(' ');
+    }
+
+    if (parts.length !== 3) {
+        return 0;
+    }
+
+    const minutes = parseInt(parts[0]) || 0;
+    const seconds = parseInt(parts[1]) || 0;
+    const milliseconds = parseInt(parts[2]) || 0;
+    return minutes * 60 + seconds + (milliseconds / 100);
 }
 
 export async function loader({ params }) {
@@ -57,17 +72,46 @@ export async function loader({ params }) {
             ...contact,
             score: score?.score,
             result: score?.result,
+            adjustment: score?.adjustment,
             time1: score?.time1,
             time2: score?.time2,
             scoreId: score?._id
         };
     });
 
-    // Sort by score (highest first), contacts without score at the end
+    // Sort contacts based on activity type
     contactsWithScore.sort((a, b) => {
-        const scoreA = a.score ?? -Infinity;
-        const scoreB = b.score ?? -Infinity;
-        return scoreB - scoreA;
+        const resultA = a.result ?? null;
+        const resultB = b.result ?? null;
+
+        // Contacts without results go to the end
+        if (resultA === null && resultB === null) return 0;
+        if (resultA === null) return 1;
+        if (resultB === null) return -1;
+
+        // Sort based on activity type
+        switch (activity.activityType) {
+            case "TIME_SHORT_BETTER":
+            case "POINTS_LOW_BETTER":
+                // Lower is better
+                return resultA - resultB;
+            case "TIME_MATCHING":
+                // Closer to 0 difference is better
+                const diffA = Math.abs((a.time1 || 0) - (a.time2 || 0));
+                const diffB = Math.abs((b.time1 || 0) - (b.time2 || 0));
+                return diffA - diffB;
+            case "CLOSEST_WINS":
+                // Closer to target is better
+                if (activity.targetValue === undefined) return 0;
+                const distA = Math.abs(resultA - activity.targetValue);
+                const distB = Math.abs(resultB - activity.targetValue);
+                return distA - distB;
+            case "TIME_LONG_BETTER":
+            case "POINTS_HIGH_BETTER":
+            default:
+                // Higher is better
+                return resultB - resultA;
+        }
     });
     return { activity, contactsWithScore };
 }
@@ -143,7 +187,7 @@ export default function Activity() {
                 <p><em>Typ: {getActivityTypeLabel(activity.activityType)}</em></p>
 
                 {contactsWithScore
-                    ? <ContactList contacts={contactsWithScore} activityType={activity.activityType} isEditMode={isEditMode} />
+                    ? <ContactList contacts={contactsWithScore} activity={activity} isEditMode={isEditMode} />
                     : (" ")}
 
                 <div className="page-actions">
@@ -185,13 +229,14 @@ export default function Activity() {
     );
 }
 
-async function submitScore(result, time1, time2, scoreId, contactId, param) {
+async function submitScore(result, time1, time2, adjustment, scoreId, contactId, param) {
     const params = { ...param, ...{ scoreId, contactId } };
     const data = {};
 
     if (result !== null) data.result = result;
     if (time1 !== null) data.time1 = time1;
     if (time2 !== null) data.time2 = time2;
+    if (adjustment !== null) data.adjustment = adjustment;
     data.contactId = contactId;
 
     if (!scoreId) {
@@ -214,6 +259,8 @@ function getActivityTypeLabel(activityType) {
             return "Poäng (högre är bättre)";
         case "POINTS_LOW_BETTER":
             return "Poäng (lägre är bättre)";
+        case "CLOSEST_WINS":
+            return "Närmast vinner";
         default:
             return activityType;
     }
@@ -232,16 +279,16 @@ function Timer({ value, onChange, onSave }) {
         }
     }, [value, isRunning]);
 
-    // Timer tick effect
+    // Timer tick effect (updates every 10ms for centisecond precision)
     useEffect(() => {
         if (isRunning) {
             const interval = setInterval(() => {
                 setTimeSeconds(prev => {
-                    const newTime = prev + 1;
+                    const newTime = prev + 0.01;
                     setDisplayTime(secondsToTimeString(newTime));
                     return newTime;
                 });
-            }, 1000);
+            }, 10);
 
             return () => clearInterval(interval);
         }
@@ -292,10 +339,12 @@ function Timer({ value, onChange, onSave }) {
         <div className="timer-container">
             <input
                 type="text"
+                inputMode="numeric"
+                pattern="[0-9:]*"
                 value={displayTime}
                 onChange={handleManualChange}
                 onBlur={handleManualBlur}
-                placeholder="HH:mm:ss"
+                placeholder="mm:ss:ms"
                 className="timer-input"
                 disabled={isRunning}
             />
@@ -317,14 +366,14 @@ function Timer({ value, onChange, onSave }) {
     );
 }
 
-function ContactList({ contacts, activityType, isEditMode }) {
+function ContactList({ contacts, activity, isEditMode }) {
     return (
         <div>
             <ul>
                 {contacts.map(contact => {
                     return (
                         <li key={contact._id} >
-                            <ContactResult contact={contact} activityType={activityType} isEditMode={isEditMode} />
+                            <ContactResult contact={contact} activity={activity} isEditMode={isEditMode} />
                         </li>
                     );
                 })}
@@ -333,46 +382,51 @@ function ContactList({ contacts, activityType, isEditMode }) {
     );
 }
 
-function ContactResult({ contact, activityType, isEditMode }) {
-    const score = contact.score ?? 0;
+function ContactResult({ contact, activity, isEditMode }) {
+    const activityType = activity.activityType;
     const [result, setResult] = useState(contact.result ?? "");
+    const [adjustment, setAdjustment] = useState(contact.adjustment ?? "");
     const params = useParams();
 
     const isTimeMatching = activityType === "TIME_MATCHING";
     const isTimeActivity = activityType === "TIME_LONG_BETTER" || activityType === "TIME_SHORT_BETTER";
+    const isClosestWins = activityType === "CLOSEST_WINS";
 
     // Update state when contact data changes (e.g., when switching activities)
     useEffect(() => {
         setResult(contact.result ?? "");
-    }, [contact.result]);
+        setAdjustment(contact.adjustment ?? "");
+    }, [contact.result, contact.adjustment]);
 
     // Auto-save function with debounce for non-timer inputs (points activities)
     useEffect(() => {
-        if (!isEditMode || isTimeActivity || isTimeMatching) return; // Only for edit mode and points activities
+        if (!isEditMode || isTimeActivity || isTimeMatching) return;
 
         const timer = setTimeout(async () => {
-            // Only save if there's actual data to save
-            const hasResult = result !== "" && result !== contact.result;
+            const hasResultChange = result !== "" && parseFloat(result) !== contact.result;
+            const hasAdjustmentChange = adjustment !== "" && parseFloat(adjustment) !== contact.adjustment;
 
-            if (hasResult) {
+            if (hasResultChange || hasAdjustmentChange) {
                 await submitScore(
                     result !== "" ? parseFloat(result) : null,
                     null,
                     null,
+                    adjustment !== "" ? parseFloat(adjustment) : null,
                     contact.scoreId,
                     contact._id,
                     params
                 );
             }
-        }, 1000); // Wait 1 second after user stops typing
+        }, 1000);
 
         return () => clearTimeout(timer);
-    }, [result, isTimeActivity, isTimeMatching, isEditMode]);
+    }, [result, adjustment, isTimeActivity, isTimeMatching, isEditMode]);
 
     // Save function for timer
     const handleTimerSave = async (seconds) => {
         await submitScore(
             seconds,
+            null,
             null,
             null,
             contact.scoreId,
@@ -386,6 +440,7 @@ function ContactResult({ contact, activityType, isEditMode }) {
             null,
             seconds,
             null,
+            null,
             contact.scoreId,
             contact._id,
             params
@@ -397,6 +452,19 @@ function ContactResult({ contact, activityType, isEditMode }) {
             null,
             null,
             seconds,
+            null,
+            contact.scoreId,
+            contact._id,
+            params
+        );
+    };
+
+    const handleAdjustmentSave = async () => {
+        await submitScore(
+            null,
+            null,
+            null,
+            adjustment !== "" ? parseFloat(adjustment) : 0,
             contact.scoreId,
             contact._id,
             params
@@ -405,6 +473,13 @@ function ContactResult({ contact, activityType, isEditMode }) {
 
     const handleTimerChange = (seconds) => {
         setResult(seconds);
+    };
+
+    // Calculate total with adjustment
+    const getTotal = () => {
+        const baseResult = contact.result || 0;
+        const adj = contact.adjustment || 0;
+        return baseResult + adj;
     };
 
     // If not in edit mode, just display the information
@@ -420,15 +495,38 @@ function ContactResult({ contact, activityType, isEditMode }) {
                 </p>
                 <div className="result-display">
                     {isTimeActivity ? (
-                        <p>Tid: {secondsToTimeString(contact.result || 0)}</p>
+                        <>
+                            <p>Tid: {secondsToTimeString(contact.result || 0)}</p>
+                            {contact.adjustment !== undefined && contact.adjustment !== 0 && (
+                                <>
+                                    <p>Tillägg: {contact.adjustment > 0 ? '+' : ''}{secondsToTimeString(contact.adjustment)}</p>
+                                    <p><strong>Total: {secondsToTimeString(getTotal())}</strong></p>
+                                </>
+                            )}
+                        </>
                     ) : isTimeMatching ? (
                         <>
                             <p>Tid 1: {secondsToTimeString(contact.time1 || 0)}</p>
                             <p>Tid 2: {secondsToTimeString(contact.time2 || 0)}</p>
                             <p>Skillnad: {timeDiff} {timeDiff == 1 ? "sekund" : "sekunder"}</p>
                         </>
+                    ) : isClosestWins ? (
+                        <>
+                            <p>Gissning: {contact.result || '-'}</p>
+                            {activity.targetValue !== undefined && (
+                                <p>Avstånd: {contact.result ? Math.abs(contact.result - activity.targetValue) : '-'}</p>
+                            )}
+                        </>
                     ) : (
-                        <p>Resultat: {contact.result || '-'}</p>
+                        <>
+                            <p>Resultat: {contact.result || '-'}</p>
+                            {contact.adjustment !== undefined && contact.adjustment !== 0 && (
+                                <>
+                                    <p>Tillägg: {contact.adjustment > 0 ? '+' : ''}{contact.adjustment}</p>
+                                    <p><strong>Total: {getTotal()}</strong></p>
+                                </>
+                            )}
+                        </>
                     )}
                 </div>
             </>
@@ -442,11 +540,26 @@ function ContactResult({ contact, activityType, isEditMode }) {
             </p>
             <div>
                 {isTimeActivity ? (
-                    <Timer
-                        value={contact.result || 0}
-                        onChange={handleTimerChange}
-                        onSave={handleTimerSave}
-                    />
+                    <>
+                        <Timer
+                            value={contact.result || 0}
+                            onChange={handleTimerChange}
+                            onSave={handleTimerSave}
+                        />
+                        <p>
+                            Tillägg (sek): <input
+                                name="adjustment"
+                                type="number"
+                                step="0.01"
+                                inputMode="decimal"
+                                value={adjustment}
+                                onChange={(e) => setAdjustment(e.target.value)}
+                                onBlur={handleAdjustmentSave}
+                                placeholder="0"
+                                style={{ width: '80px' }}
+                            />
+                        </p>
+                    </>
                 ) : isTimeMatching ? (
                     <>
                         <div>
@@ -466,16 +579,42 @@ function ContactResult({ contact, activityType, isEditMode }) {
                             />
                         </div>
                     </>
-                ) : (
+                ) : isClosestWins ? (
                     <p>
-                        Resultat: <input
+                        Gissning: <input
                             name="result"
                             type="number"
                             step="0.01"
+                            inputMode="decimal"
                             value={result}
                             onChange={(e) => setResult(e.target.value)}
                         />
                     </p>
+                ) : (
+                    <>
+                        <p>
+                            Resultat: <input
+                                name="result"
+                                type="number"
+                                step="0.01"
+                                inputMode="decimal"
+                                value={result}
+                                onChange={(e) => setResult(e.target.value)}
+                            />
+                        </p>
+                        <p>
+                            Tillägg: <input
+                                name="adjustment"
+                                type="number"
+                                step="0.01"
+                                inputMode="decimal"
+                                value={adjustment}
+                                onChange={(e) => setAdjustment(e.target.value)}
+                                placeholder="0"
+                                style={{ width: '80px' }}
+                            />
+                        </p>
+                    </>
                 )}
             </div>
         </>);

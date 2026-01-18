@@ -34,6 +34,13 @@ export async function loader({ request, params }) {
         getCompetitions(params.groupSlug)
     ]);
 
+    // Sort competitions by name
+    competitions.sort((a, b) => {
+        const nameA = a.name || '';
+        const nameB = b.name || '';
+        return nameA.localeCompare(nameB, 'sv');
+    });
+
     return { contacts, competitions, group };
 }
 

@@ -2,7 +2,7 @@ import { Router } from "express";
 import { getGroupBySlug, getContacts, getInviteToken, markInviteTokenUsed, createGroup } from "../db";
 import { cookieName, verifyPassword } from "../middleware/auth";
 import { PendingGroup } from "../models";
-import { getCached, setCache } from "../utils";
+import { getPendingGroupByToken } from "../utils";
 
 export default function authRouter(): Router {
     const router = Router();
@@ -15,18 +15,6 @@ export default function authRouter(): Router {
         }
 
         let group = await getGroupBySlug(groupSlug);
-        if (!group) {
-            const pendingGroup = getCached<PendingGroup>(groupSlug);
-            if (pendingGroup != null && verifyPassword(password, pendingGroup.passwordHash)) {
-                setCache(groupSlug, null);
-                group = await createGroup({
-                    name: pendingGroup.name,
-                    notes: "",
-                    slug: pendingGroup.slug,
-                    password: pendingGroup.passwordHash
-                });
-            }
-        }
 
         if (!group || !verifyPassword(password, group.password)) {
             return res.status(401).json({ error: "Invalid group ID or password" });
@@ -50,6 +38,35 @@ export default function authRouter(): Router {
     router.get("/verify-token/:token", async (req, res) => {
         const { token } = req.params;
 
+        // First, check if this is a pending group activation token
+        const pendingGroup = getPendingGroupByToken(token);
+        if (pendingGroup) {
+            // Create the group from pending data
+            const group = await createGroup({
+                name: pendingGroup.name,
+                slug: pendingGroup.slug,
+                password: pendingGroup.passwordHash,
+                notes: ""
+            });
+
+            if (!group || !group._id) {
+                return res.status(500).json({ error: "Could not create group" });
+            }
+
+            // Set auth cookie
+            res.cookie(cookieName, group._id.toString(), {
+                httpOnly: true,
+                maxAge: 30 * 24 * 60 * 60 * 1000,
+                sameSite: 'lax'
+            });
+
+            return res.json({
+                success: true,
+                groupSlug: group.slug
+            });
+        }
+
+        // Otherwise, check if it's an invite token for an existing group
         const tokenData = await getInviteToken(token);
         if (!tokenData) {
             return res.status(404).json({ error: "Invalid or expired token" });

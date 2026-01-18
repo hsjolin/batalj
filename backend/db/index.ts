@@ -535,6 +535,9 @@ export async function getCompetitionStatistics(competitionId: string): Promise<C
                 let value = r.result;
                 if (activity.activityType === 'TIME_MATCHING' && r.time1 && r.time2) {
                     value = Math.abs(r.time1 - r.time2);
+                } else if (activity.activityType === 'CLOSEST_WINS' && activity.targetValue !== undefined) {
+                    // For CLOSEST_WINS, calculate distance from target
+                    value = Math.abs((r.result || 0) - activity.targetValue);
                 }
                 return { ...r, calculatedValue: value };
             });
@@ -542,7 +545,8 @@ export async function getCompetitionStatistics(competitionId: string): Promise<C
             // Sort based on activity type
             const isLowerBetter = activity.activityType === 'TIME_SHORT_BETTER' ||
                 activity.activityType === 'POINTS_LOW_BETTER' ||
-                activity.activityType === 'TIME_MATCHING';
+                activity.activityType === 'TIME_MATCHING' ||
+                activity.activityType === 'CLOSEST_WINS'; // Closer to target = lower distance = better
 
             resultsWithValues.sort((a, b) => {
                 return isLowerBetter ?

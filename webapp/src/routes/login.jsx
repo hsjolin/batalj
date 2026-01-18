@@ -10,21 +10,22 @@ export async function action({ request }) {
 
     if (intent === "create-group") {
         const groupName = formData.get("groupName");
+        const mail = formData.get("mail");
         try {
-            const newSlug = await createUniqueSlug({
+            await createUniqueSlug({
                 name: groupName,
-                password: password
+                password: password,
+                mail: mail
             });
-            
-            await login(newSlug.slug, password);
-            return redirect(`/group/${newSlug.slug}`);
+
+            return { groupCreated: true, email: mail };
         } catch (error) {
             return { error: "Kunde inte skapa grupp" };
         }
     }
 
     try {
-        const result = await login(groupSlug, password);
+        await login(groupSlug, password);
         return redirect(`/group/${groupSlug}`);
     } catch (error) {
         return { error: "Ogiltigt grupp-ID eller lösenord" };
@@ -58,6 +59,26 @@ export default function Login() {
         return (
             <div id="login">
                 <h1>Verifierar inbjudan...</h1>
+            </div>
+        );
+    }
+
+    if (actionData?.groupCreated) {
+        return (
+            <div id="login">
+                <h1>Batalj</h1>
+                <h2>Aktiveringsmail skickat!</h2>
+                <p>
+                    Vi har skickat ett mail till <strong>{actionData.email}</strong> med en länk för att aktivera din grupp.
+                </p>
+                <p>
+                    Kolla din inkorg (och skräpposten) och klicka på länken i mailet för att komma igång.
+                </p>
+                <p>
+                    <button type="button" onClick={() => window.location.reload()}>
+                        Tillbaka till inloggning
+                    </button>
+                </p>
             </div>
         );
     }
@@ -110,6 +131,16 @@ export default function Login() {
                                 name="groupName"
                                 required
                                 placeholder="t.ex. Brödrakampen 2026"
+                            />
+                        </div>
+                        <div>
+                            <label htmlFor="mail">E-post:</label>
+                            <input
+                                type="email"
+                                id="mail"
+                                name="mail"
+                                required
+                                placeholder="din@email.se"
                             />
                         </div>
                         <div>

@@ -1,5 +1,5 @@
 import { Request } from "express";
-import { Competition, Contact, Event, Activity, Group } from "../models";
+import { Competition, Contact, Event, Activity, Group, PendingGroup } from "../models";
 
 const cache = new Map<string, { data: any, expires: number }>();
 
@@ -33,6 +33,16 @@ export function setCache(key: string, data: any, ttlMinutes: number = 5) {
         data,
         expires: Date.now() + (ttlMinutes * 60 * 1000)
     });
+}
+
+export function getPendingGroupByToken(token: string): PendingGroup | null {
+    for (const [_, value] of cache.entries()) {
+        const pendingGroup = value.data as PendingGroup;
+        if (pendingGroup?.token === token) {
+            return pendingGroup;
+        }
+    }
+    return null;
 }
 
 export function getGroup(req: Request): Group {

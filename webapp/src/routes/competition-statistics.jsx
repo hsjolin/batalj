@@ -1,18 +1,19 @@
 import { useLoaderData, Form, useParams, useRevalidator } from "react-router-dom";
 import { useEffect } from "react";
-import { getCompetitionStatistics, getCompetition, deleteContact } from "../api";
+import { getCompetitionStatistics, getCompetition, getActivities } from "../api";
 import { addWebsocketListener, removeWebsocketListener } from "../websocket";
 
 export async function loader({ params }) {
-    const [statistics, competition] = await Promise.all([
+    const [statistics, competition, activities] = await Promise.all([
         getCompetitionStatistics(params.groupSlug, params.competitionId),
-        getCompetition(params.groupSlug, params.competitionId)
+        getCompetition(params.groupSlug, params.competitionId),
+        getActivities(params.groupSlug, params.competitionId)
     ]);
-    return { statistics, competition };
+    return { statistics, competition, activities };
 }
 
 export default function CompetitionStatistics() {
-    const { statistics, competition } = useLoaderData();
+    const { statistics, competition, activities } = useLoaderData();
     const params = useParams();
     const revalidator = useRevalidator();
 
@@ -94,30 +95,52 @@ export default function CompetitionStatistics() {
                             <span className="material-icons">sports_score</span>
                             Resultat per gren
                         </h2>
-                        <div className="activity-breakdown-grid">
-                            {sortedStats.map(stat => (
-                                <div key={stat.contactId} className="contact-activity-card">
-                                    <h3>{stat.contactName}</h3>
-                                    {stat.activityResults && stat.activityResults.length > 0 ? (
-                                        <div className="activity-list">
-                                            {stat.activityResults.map((activity, idx) => (
-                                                <div key={idx} className="activity-item">
-                                                    <div className="activity-name">
-                                                        <span className="material-icons">sports_score</span>
-                                                        {activity.activityName}
-                                                    </div>
-                                                    <div className="activity-stats">
-                                                        <span className="placement">#{activity.placement}</span>
-                                                        <span className="points"></span>
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    ) : (
-                                        <p className="no-results">Inga resultat</p>
-                                    )}
-                                </div>
-                            ))}
+                        <div className="activity-results-by-activity">
+                            {activities.map(activity => {
+                                // Get all results for this activity from all contacts
+                                const activityResults = sortedStats
+                                    .flatMap(stat =>
+                                        (stat.activityResults || [])
+                                            .filter(ar => ar.activityId === activity._id)
+                                            .map(ar => ({
+                                                ...ar,
+                                                contactName: stat.contactName,
+                                                contactId: stat.contactId
+                                            }))
+                                    )
+                                    .sort((a, b) => a.placement - b.placement);
+
+                                return (
+                                    <div key={activity._id} className="activity-result-card">
+                                        <h3>
+                                            <span className="material-icons">sports_score</span>
+                                            {activity.name || 'Gren utan namn'}
+                                        </h3>
+                                        {activityResults.length > 0 ? (
+                                            <table className="activity-result-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th>#</th>
+                                                        <th>Namn</th>
+                                                        <th>Poäng</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {activityResults.map((result) => (
+                                                        <tr key={result.contactId} className={result.placement <= 3 ? `top-${result.placement}` : ''}>
+                                                            <td>{result.placement}</td>
+                                                            <td>{result.contactName}</td>
+                                                            <td>{result.points}p</td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        ) : (
+                                            <p className="no-results">Inga resultat ännu</p>
+                                        )}
+                                    </div>
+                                );
+                            })}
                         </div>
                     </div>
                 </div>
