@@ -532,12 +532,12 @@ export async function getCompetitionStatistics(competitionId: string): Promise<C
 
             // Calculate result values based on activity type
             const resultsWithValues = results.map((r: any) => {
-                let value = r.result;
+                let value = r.result + (r.adjustment || 0);
                 if (activity.activityType === 'TIME_MATCHING' && r.time1 && r.time2) {
-                    value = Math.abs(r.time1 - r.time2);
+                    value = Math.abs(r.time1 - r.time2) + (r.adjustment || 0);
                 } else if (activity.activityType === 'CLOSEST_WINS' && activity.targetValue !== undefined) {
                     // For CLOSEST_WINS, calculate distance from target
-                    value = Math.abs((r.result || 0) - activity.targetValue);
+                    value = Math.abs((r.result || 0) - activity.targetValue) + (r.adjustment || 0);
                 }
                 return { ...r, calculatedValue: value };
             });

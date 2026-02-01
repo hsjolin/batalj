@@ -28,25 +28,25 @@ function secondsToTimeString(totalSeconds) {
 function timeStringToSeconds(timeString) {
     if (!timeString) return 0;
     let parts = timeString.split(':');
-    if (parts.length !== 3) {
+    if (parts.length !== 2 && parts.length !== 3) {
         parts = timeString.split('.');
     }
 
-    if (parts.length !== 3) {
+    if (parts.length !== 2 && parts.length !== 3) {
         parts = timeString.split(',');
     }
 
-    if (parts.length !== 3) {
+    if (parts.length !== 2 && parts.length !== 3) {
         parts = timeString.split(' ');
     }
 
-    if (parts.length !== 3) {
+    if (parts.length !== 2 && parts.length !== 3) {
         return 0;
     }
 
     const minutes = parseInt(parts[0]) || 0;
     const seconds = parseInt(parts[1]) || 0;
-    const milliseconds = parseInt(parts[2]) || 0;
+    const milliseconds = parts.length == 2 ? 0 : parseInt(parts[2]) || 0;
     return minutes * 60 + seconds + (milliseconds / 100);
 }
 
@@ -81,8 +81,8 @@ export async function loader({ params }) {
 
     // Sort contacts based on activity type
     contactsWithScore.sort((a, b) => {
-        const resultA = a.result ?? null;
-        const resultB = b.result ?? null;
+        const resultA = (a.result + a.adjustment || 0) ?? null;
+        const resultB = (b.result +  + a.adjustment || 0) ?? null;
 
         // Contacts without results go to the end
         if (resultA === null && resultB === null) return 0;
