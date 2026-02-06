@@ -27,26 +27,28 @@ function secondsToTimeString(totalSeconds) {
 
 function timeStringToSeconds(timeString) {
     if (!timeString) return 0;
-    let parts = timeString.split(':');
-    if (parts.length !== 2 && parts.length !== 3) {
-        parts = timeString.split('.');
+
+    const singleValue = Number.isInteger(Number(timeString)) 
+        && timeString.length <= 2;
+        
+    if (singleValue) {
+        return parseInt(timeString);
     }
 
-    if (parts.length !== 2 && parts.length !== 3) {
-        parts = timeString.split(',');
-    }
+    const result = timeString.match(/(?:([0-9]{1,2})[ ,.:;]?)(?:([0-9]{2})[ ,.:;]?)?(?:([0-9]{2}))?/);
+    const parts = [0, 0, 0];
 
-    if (parts.length !== 2 && parts.length !== 3) {
-        parts = timeString.split(' ');
+    if (result) {
+        for (let i = 1; i < result.length; i++) {
+            const strVal = result[i];
+            parts[i] = parseInt(strVal) || 0;
+        }
     }
+   
+    const minutes = parts[0];
+    const seconds = parts[1];
+    const milliseconds = parts[2];
 
-    if (parts.length !== 2 && parts.length !== 3) {
-        return 0;
-    }
-
-    const minutes = parseInt(parts[0]) || 0;
-    const seconds = parseInt(parts[1]) || 0;
-    const milliseconds = parts.length == 2 ? 0 : parseInt(parts[2]) || 0;
     return minutes * 60 + seconds + (milliseconds / 100);
 }
 

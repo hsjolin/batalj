@@ -117,24 +117,87 @@ export default function CompetitionStatistics() {
                                             {activity.name || 'Gren utan namn'}
                                         </h3>
                                         {activityResults.length > 0 ? (
-                                            <table className="activity-result-table">
-                                                <thead>
-                                                    <tr>
-                                                        <th>#</th>
-                                                        <th>Namn</th>
-                                                        <th>Poäng</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    {activityResults.map((result) => (
-                                                        <tr key={result.contactId} className={result.placement <= 3 ? `top-${result.placement}` : ''}>
-                                                            <td>{result.placement}</td>
-                                                            <td>{result.contactName}</td>
-                                                            <td>{result.points}p</td>
+                                            <div className="leaderboard">
+                                                <table className="statistics-table">
+                                                    <thead>
+                                                        <tr>
+                                                            <th className="placement-col">Placering</th>
+                                                            <th className="name-col">Namn</th>
+                                                            <th className="points-col">Poäng</th>
                                                         </tr>
-                                                    ))}
-                                                </tbody>
-                                            </table>
+                                                    </thead>
+                                                    <tbody>
+                                                        {activityResults.map((result) => (
+                                                            <tr key={result.contactId} className={result.placement <= 3 ? `top-${result.placement}` : ''}>
+                                                                <td className="placement-col">
+                                                                    <span className="medal">{getMedalIcon(result.placement)}</span>
+                                                                </td>
+                                                                <td className="name-col">{result.contactName}</td>
+                                                                <td className="points-col">
+                                                                    <span className="points-badge">{result.points}</span>
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        ) : (
+                                            <p className="no-results">Inga resultat ännu</p>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+
+                    <div className="activity-results-section">
+                        <h2>
+                            <span className="material-icons">person</span>
+                            Resultat per deltagare
+                        </h2>
+                        <div className="activity-results-by-activity">
+                            {sortedStats.map((stat, index) => {
+                                const position = index + 1;
+                                const participantResults = (stat.activityResults || [])
+                                    .map(ar => {
+                                        const activity = activities.find(a => a._id === ar.activityId);
+                                        return {
+                                            ...ar,
+                                            activityName: activity?.name || 'Gren utan namn'
+                                        };
+                                    });
+
+                                return (
+                                    <div key={stat.contactId} className="activity-result-card">
+                                        <h3>
+                                            <span className="medal">{getMedalIcon(position)}</span>
+                                            {stat.contactName} ({stat.totalPoints} poäng totalt)
+                                        </h3>
+                                        {participantResults.length > 0 ? (
+                                            <div className="leaderboard">
+                                                <table className="statistics-table">
+                                                    <thead>
+                                                        <tr>
+                                                            <th className="placement-col">Placering</th>
+                                                            <th className="name-col">Gren</th>
+                                                            <th className="points-col">Poäng</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {participantResults.map((result) => (
+                                                            <tr key={result.activityId} className={result.placement <= 3 ? `top-${result.placement}` : ''}>
+                                                                <td className="placement-col">
+                                                                    <span className="medal">{getMedalIcon(result.placement)}</span>
+                                                                </td>
+                                                                <td className="name-col">{result.activityName}</td>
+                                                                <td className="points-col">
+                                                                    <span className="points-badge">{result.points}</span>
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
                                         ) : (
                                             <p className="no-results">Inga resultat ännu</p>
                                         )}
