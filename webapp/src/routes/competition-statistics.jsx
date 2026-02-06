@@ -55,6 +55,8 @@ export default function CompetitionStatistics() {
                 <h1>{competition.name}</h1>
             </div>
 
+            {competition.notes && <p>{competition.notes}</p>}
+
             {sortedStats.length > 0 ? (
                 <div>
                     <div className="leaderboard">

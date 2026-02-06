@@ -1232,6 +1232,12 @@ form button {
   margin-top: var(--spacing-lg);
 }
 
+@media (max-width: 767px) {
+  .page-actions {
+    margin-bottom: calc(56px + var(--spacing-xl) + env(safe-area-inset-bottom));
+  }
+}
+
 .page-actions form {
   margin: 0;
 }
