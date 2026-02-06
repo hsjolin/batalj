@@ -30,18 +30,18 @@ function timeStringToSeconds(timeString) {
 
     const singleValue = Number.isInteger(Number(timeString)) 
         && timeString.length <= 2;
-        
+
     if (singleValue) {
         return parseInt(timeString);
     }
 
-    const result = timeString.match(/(?:([0-9]{1,2})[ ,.:;]?)(?:([0-9]{2})[ ,.:;]?)?(?:([0-9]{2}))?/);
+    const result = timeString.match(/(?:([0-9]{2})[ ,.:;]?)(?:([0-9]{2})[ ,.:;]?)?(?:([0-9]{2}))?/);
     const parts = [0, 0, 0];
 
     if (result) {
         for (let i = 1; i < result.length; i++) {
             const strVal = result[i];
-            parts[i] = parseInt(strVal) || 0;
+            parts[i - 1] = parseInt(strVal) || 0;
         }
     }
    
