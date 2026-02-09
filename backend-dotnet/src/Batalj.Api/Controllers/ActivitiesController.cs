@@ -8,7 +8,6 @@ namespace Batalj.Api.Controllers;
 
 // Events route (legacy)
 [ApiController]
-[RequireAuth]
 [Route("api/v1/groups/{groupSlug}/competitions/{competitionId}/events")]
 public class EventsController : ActivitiesControllerBase
 {
@@ -24,7 +23,6 @@ public class EventsController : ActivitiesControllerBase
 
 // Activities route (new naming)
 [ApiController]
-[RequireAuth]
 [Route("api/v1/groups/{groupSlug}/competitions/{competitionId}/activities")]
 public class ActivitiesController : ActivitiesControllerBase
 {
@@ -59,7 +57,11 @@ public abstract class ActivitiesControllerBase : ControllerBase
 
     protected async Task<(Group? group, Competition? competition, IActionResult? error)> ValidateAccessAsync(string groupSlug, string competitionId)
     {
-        var currentGroup = HttpContext.GetCurrentGroup()!;
+        var currentGroup = HttpContext.GetCurrentGroup();
+        if (currentGroup == null)
+        {
+            return (null, null, Unauthorized(new { error = "Not authenticated" }));
+        }
 
         var group = await _groupService.GetBySlugAsync(groupSlug);
         if (group == null)
@@ -109,7 +111,8 @@ public abstract class ActivitiesControllerBase : ControllerBase
         await _wsManager.BroadcastToGroupAsync(new DataUpdatedContext
         {
             Type = EntityType.Activity,
-            GroupId = group!.Id!
+            GroupId = group!.Id!,
+            Uri = $"/api/v1/groups/{groupSlug}/competitions/{competitionId}/events"
         });
 
         return Ok(activity);
@@ -147,7 +150,8 @@ public abstract class ActivitiesControllerBase : ControllerBase
         await _wsManager.BroadcastToGroupAsync(new DataUpdatedContext
         {
             Type = EntityType.Activity,
-            GroupId = group!.Id!
+            GroupId = group!.Id!,
+            Uri = $"/api/v1/groups/{groupSlug}/competitions/{competitionId}/events"
         });
 
         return Ok(result);
@@ -170,7 +174,8 @@ public abstract class ActivitiesControllerBase : ControllerBase
         await _wsManager.BroadcastToGroupAsync(new DataUpdatedContext
         {
             Type = EntityType.Activity,
-            GroupId = group!.Id!
+            GroupId = group!.Id!,
+            Uri = $"/api/v1/groups/{groupSlug}/competitions/{competitionId}/events"
         });
 
         return Ok(new { success = true });
@@ -182,5 +187,5 @@ public class CreateActivityRequest
     public string? Name { get; set; }
     public string? Notes { get; set; }
     public ActivityType ActivityType { get; set; }
-    public decimal? TargetValue { get; set; }
+    public double? TargetValue { get; set; }
 }

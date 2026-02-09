@@ -34,10 +34,11 @@ public class ActivityService
     public async Task<bool> UpdateAsync(string id, object updates)
     {
         if (id.Length != 24) return false;
-        var updateDefinition = updates.AsBsonDocumentUpdateDefinition<Activity>();
+
+        var updateDoc = new BsonDocument("$set", updates.ToBsonDocument());
         var result = await _db.Activities.UpdateOneAsync(
             a => a.Id == id,
-            updateDefinition
+            new BsonDocumentUpdateDefinition<Activity>(updateDoc)
         );
 
         return result.IsAcknowledged && result.ModifiedCount == 1;

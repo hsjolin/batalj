@@ -8,7 +8,6 @@ namespace Batalj.Api.Controllers;
 
 // Events route (legacy)
 [ApiController]
-[RequireAuth]
 [Route("api/v1/groups/{groupSlug}/competitions/{competitionId}/events/{eventId}/scores")]
 public class EventScoresController : ScoresControllerBase
 {
@@ -17,22 +16,14 @@ public class EventScoresController : ScoresControllerBase
         CompetitionService competitionService,
         ActivityService activityService,
         ScoreService scoreService,
-        WebSocketConnectionManager wsManager,
-        CacheService cacheService)
-        : base(
-            groupService, 
-            competitionService, 
-            activityService, 
-            scoreService, 
-            wsManager,
-            cacheService)
+        WebSocketConnectionManager wsManager)
+        : base(groupService, competitionService, activityService, scoreService, wsManager)
     {
     }
 }
 
 // Activities route (new naming)
 [ApiController]
-[RequireAuth]
 [Route("api/v1/groups/{groupSlug}/competitions/{competitionId}/activities/{eventId}/scores")]
 public class ActivityScoresController : ScoresControllerBase
 {
@@ -41,48 +32,42 @@ public class ActivityScoresController : ScoresControllerBase
         CompetitionService competitionService,
         ActivityService activityService,
         ScoreService scoreService,
-        WebSocketConnectionManager wsManager,
-        CacheService cacheService)
-        : base(
-            groupService, 
-            competitionService, 
-            activityService, 
-            scoreService, 
-            wsManager,
-            cacheService)
+        WebSocketConnectionManager wsManager)
+        : base(groupService, competitionService, activityService, scoreService, wsManager)
     {
     }
 }
 
 public abstract class ScoresControllerBase : ControllerBase
 {
-    private readonly GroupService _groupService;
-    private readonly CompetitionService _competitionService;
-    private readonly ActivityService _activityService;
-    private readonly ScoreService _scoreService;
-    private readonly WebSocketConnectionManager _wsManager;
-    private readonly CacheService _cacheService;
+    protected readonly GroupService _groupService;
+    protected readonly CompetitionService _competitionService;
+    protected readonly ActivityService _activityService;
+    protected readonly ScoreService _scoreService;
+    protected readonly WebSocketConnectionManager _wsManager;
 
     protected ScoresControllerBase(
         GroupService groupService,
         CompetitionService competitionService,
         ActivityService activityService,
         ScoreService scoreService,
-        WebSocketConnectionManager wsManager,
-        CacheService cacheService)
+        WebSocketConnectionManager wsManager)
     {
         _groupService = groupService;
         _competitionService = competitionService;
         _activityService = activityService;
         _scoreService = scoreService;
         _wsManager = wsManager;
-        _cacheService = cacheService;
     }
 
     protected async Task<(Group? group, Activity? activity, IActionResult? error)> ValidateAccessAsync(
         string groupSlug, string competitionId, string eventId)
     {
-        var currentGroup = HttpContext.GetCurrentGroup()!;
+        var currentGroup = HttpContext.GetCurrentGroup();
+        if (currentGroup == null)
+        {
+            return (null, null, Unauthorized(new { error = "Not authenticated" }));
+        }
 
         var group = await _groupService.GetBySlugAsync(groupSlug);
         if (group == null)
@@ -130,19 +115,18 @@ public abstract class ScoresControllerBase : ControllerBase
         {
             EventId = eventId,
             ContactId = request.ContactId ?? "",
-            ScoreValue = decimal.Round(request.Result, 2),
-            Result = decimal.Round(request.Result, 2),
+            ScoreValue = request.Score,
+            Result = request.Result,
             Adjustment = request.Adjustment,
             Time1 = request.Time1,
             Time2 = request.Time2
         });
 
-        _cacheService.Invalidate(CacheKeys.MakeAllStatisticsKeys());
-
         await _wsManager.BroadcastToGroupAsync(new DataUpdatedContext
         {
             Type = EntityType.Score,
-            GroupId = group!.Id!
+            GroupId = group!.Id!,
+            Uri = $"/api/v1/groups/{groupSlug}/competitions/{competitionId}/events/{eventId}/scores"
         });
 
         return Ok(score);
@@ -156,12 +140,11 @@ public abstract class ScoresControllerBase : ControllerBase
 
         var result = await _scoreService.UpdateAsync(scoreId, updates);
 
-        _cacheService.Invalidate(CacheKeys.MakeAllStatisticsKeys());
-
         await _wsManager.BroadcastToGroupAsync(new DataUpdatedContext
         {
             Type = EntityType.Score,
-            GroupId = group!.Id!
+            GroupId = group!.Id!,
+            Uri = $"/api/v1/groups/{groupSlug}/competitions/{competitionId}/events/{eventId}/scores"
         });
 
         return Ok(result);
@@ -174,12 +157,12 @@ public abstract class ScoresControllerBase : ControllerBase
         if (error != null) return error;
 
         await _scoreService.DeleteAsync(scoreId);
-        _cacheService.Invalidate(CacheKeys.MakeAllStatisticsKeys());
 
         await _wsManager.BroadcastToGroupAsync(new DataUpdatedContext
         {
             Type = EntityType.Score,
-            GroupId = group!.Id!
+            GroupId = group!.Id!,
+            Uri = $"/api/v1/groups/{groupSlug}/competitions/{competitionId}/events/{eventId}/scores"
         });
 
         return Ok(new { success = true });
@@ -189,9 +172,9 @@ public abstract class ScoresControllerBase : ControllerBase
 public class CreateScoreRequest
 {
     public string? ContactId { get; set; }
-    public decimal Score { get; set; }
-    public decimal Result { get; set; }
-    public decimal? Adjustment { get; set; }
-    public decimal? Time1 { get; set; }
-    public decimal? Time2 { get; set; }
+    public double Score { get; set; }
+    public double Result { get; set; }
+    public double? Adjustment { get; set; }
+    public double? Time1 { get; set; }
+    public double? Time2 { get; set; }
 }
