@@ -35,6 +35,11 @@ builder.Services.Configure<SmtpSettings>(options =>
         ?? "noreply@test.com";
 });
 
+#if DEBUG
+builder.Configuration.AddJsonFile("appsettings.local.json");
+#else
+builder.Configuration.AddJsonFile("")
+#endif
 // Services
 builder.Services.AddSingleton<MongoDbService>();
 builder.Services.AddSingleton<CacheService>();
