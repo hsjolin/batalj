@@ -26,3 +26,5 @@ mongodb_data_dev
 *.njsproj
 *.sln
 *.sw?
+
+appsettings.local.json
