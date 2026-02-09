@@ -35,9 +35,10 @@ public class ContactService
     {
         if (id.Length != 24) return false;
 
+        var updateDoc = new BsonDocument("$set", updates.ToBsonDocument());
         var result = await _db.Contacts.UpdateOneAsync(
             c => c.Id == id,
-            updates.AsBsonDocumentUpdateDefinition<Contact>()
+            new BsonDocumentUpdateDefinition<Contact>(updateDoc)
         );
 
         return result.IsAcknowledged && result.ModifiedCount == 1;

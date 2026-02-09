@@ -7,7 +7,6 @@ using Microsoft.AspNetCore.Mvc;
 namespace Batalj.Api.Controllers;
 
 [ApiController]
-[RequireAuth]
 [Route("api/v1/groups/{groupSlug}/competitions")]
 public class CompetitionsController : ControllerBase
 {
@@ -30,7 +29,11 @@ public class CompetitionsController : ControllerBase
 
     private async Task<(Group? group, IActionResult? error)> GetAndValidateGroupAsync(string groupSlug)
     {
-        var currentGroup = HttpContext.GetCurrentGroup()!;
+        var currentGroup = HttpContext.GetCurrentGroup();
+        if (currentGroup == null)
+        {
+            return (null, Unauthorized(new { error = "Not authenticated" }));
+        }
 
         var group = await _groupService.GetBySlugAsync(groupSlug);
         if (group == null)
@@ -72,7 +75,8 @@ public class CompetitionsController : ControllerBase
         await _wsManager.BroadcastToGroupAsync(new DataUpdatedContext
         {
             Type = EntityType.Competition,
-            GroupId = group.Id!
+            GroupId = group.Id!,
+            Uri = $"/api/v1/groups/{groupSlug}/competitions"
         });
 
         return Ok(competition);
@@ -110,7 +114,8 @@ public class CompetitionsController : ControllerBase
         await _wsManager.BroadcastToGroupAsync(new DataUpdatedContext
         {
             Type = EntityType.Competition,
-            GroupId = group.Id!
+            GroupId = group.Id!,
+            Uri = $"/api/v1/groups/{groupSlug}/competitions"
         });
 
         return Ok(result);
@@ -133,7 +138,8 @@ public class CompetitionsController : ControllerBase
         await _wsManager.BroadcastToGroupAsync(new DataUpdatedContext
         {
             Type = EntityType.Competition,
-            GroupId = group.Id!
+            GroupId = group.Id!,
+            Uri = $"/api/v1/groups/{groupSlug}/competitions"
         });
 
         return Ok(new { success = true });

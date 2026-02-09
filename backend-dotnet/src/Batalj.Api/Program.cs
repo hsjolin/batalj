@@ -7,22 +7,13 @@ using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Configuration - load local overrides (not checked in) if present
-builder.Configuration.AddJsonFile("appsettings.local.json", optional: true);
-
+// Configuration
 builder.Services.Configure<MongoDbSettings>(options =>
 {
     options.ConnectionString = Environment.GetEnvironmentVariable("MONGODB_URI")
         ?? builder.Configuration["MongoDb:ConnectionString"]
         ?? "mongodb://localhost:27017/?retryWrites=true";
     options.DatabaseName = builder.Configuration["MongoDb:DatabaseName"] ?? "batalj";
-});
-
-builder.Services.Configure<WebContext>(options =>
-{
-    options.BaseUrl = Environment.GetEnvironmentVariable("BASE_URL")
-        ?? builder.Configuration["BaseUrl"]
-        ?? "not_set";
 });
 
 builder.Services.Configure<SmtpSettings>(options =>
@@ -43,8 +34,6 @@ builder.Services.Configure<SmtpSettings>(options =>
         ?? builder.Configuration["Smtp:From"]
         ?? "noreply@test.com";
 });
-
-
 
 // Services
 builder.Services.AddSingleton<MongoDbService>();

@@ -8,22 +8,19 @@ namespace Batalj.Api.Services;
 public class EmailService
 {
     private readonly SmtpSettings _settings;
-    private readonly WebContext _context;
+    private readonly string _baseUrl;
     private readonly ILogger<EmailService> _logger;
 
-    public EmailService(
-        IOptions<SmtpSettings> settings, 
-        IOptions<WebContext> webContext, 
-        ILogger<EmailService> logger)
+    public EmailService(IOptions<SmtpSettings> settings, IConfiguration configuration, ILogger<EmailService> logger)
     {
         _settings = settings.Value;
-        _context = webContext.Value;
+        _baseUrl = configuration["BaseUrl"] ?? "http://localhost:5173";
         _logger = logger;
     }
 
     public async Task SendInviteEmailAsync(string email, string groupName, string token)
     {
-        var inviteUrl = $"{_context.BaseUrl}/?token={token}";
+        var inviteUrl = $"{_baseUrl}/?token={token}";
 
         var message = new MimeMessage();
         message.From.Add(new MailboxAddress("Batalj", _settings.From));
@@ -49,7 +46,7 @@ public class EmailService
 
     public async Task SendNewGroupEmailAsync(string email, string groupName, string token, string groupPassword, string groupSlug)
     {
-        var inviteUrl = $"{_context.BaseUrl}/?token={token}";
+        var inviteUrl = $"{_baseUrl}/?token={token}";
 
         var message = new MimeMessage();
         message.From.Add(new MailboxAddress("Batalj", _settings.From));
@@ -61,8 +58,9 @@ public class EmailService
             HtmlBody = $@"
             <h1>Du har skapat en grupp på Batalj.app!</h1>
             <h2>Gruppens namn: {groupName}</h2>
-            <h2>Gruppens id: {groupSlug} lösenord: {groupPassword}</h2>
-            <p>Om du inte känner igen att du skapat den här gruppen, behöver du inte göra någonting.</p>
+            <h2>Gruppens id: {groupSlug}</h2>
+            <h2>Gruppens lösenord: {groupPassword}</h2>
+            <p>Om det inte stämmer kan du ignorera detta mailet<strong>{groupName}</strong> på Batalj.</p>
             <p>Annars, klicka på länken nedan för att aktivera gruppen:</p>
             <p><a href=""{inviteUrl}"">{inviteUrl}</a></p>
             <p>När du är inloggad i gruppen så kan du skicka ut inbjudningar till dina gruppmedlemmar!</p>

@@ -35,9 +35,10 @@ public class CompetitionService
     {
         if (id.Length != 24) return false;
 
+        var updateDoc = new BsonDocument("$set", updates.ToBsonDocument());
         var result = await _db.Competitions.UpdateOneAsync(
             c => c.Id == id,
-            updates.AsBsonDocumentUpdateDefinition<Competition>()
+            new BsonDocumentUpdateDefinition<Competition>(updateDoc)
         );
 
         return result.IsAcknowledged && result.ModifiedCount == 1;

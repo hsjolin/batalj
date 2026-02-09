@@ -6,7 +6,7 @@ public class ActivityResult
     public string ActivityName { get; set; } = string.Empty;
     public int Placement { get; set; }
     public int Points { get; set; }
-    public decimal ResultValue { get; set; }
+    public double ResultValue { get; set; }
 }
 
 public class ContactStatistics

@@ -21,25 +21,20 @@ public class Score
 
     [BsonElement("score")]
     [JsonPropertyName("score")]
-    [BsonRepresentation(BsonType.Decimal128, AllowTruncation = true)]
-    public decimal ScoreValue { get; set; }
+    public double ScoreValue { get; set; }
 
     [BsonElement("result")]
-    [BsonRepresentation(BsonType.Decimal128, AllowTruncation = true)]
-    public decimal Result { get; set; }
+    public double Result { get; set; }
 
     [BsonElement("adjustment")]
     [BsonIgnoreIfNull]
-    [BsonRepresentation(BsonType.Decimal128, AllowTruncation = true)]
-    public decimal? Adjustment { get; set; }
+    public double? Adjustment { get; set; }
 
     [BsonElement("time1")]
     [BsonIgnoreIfNull]
-    [BsonRepresentation(BsonType.Decimal128, AllowTruncation = true)]
-    public decimal? Time1 { get; set; }
+    public double? Time1 { get; set; }
 
     [BsonElement("time2")]
     [BsonIgnoreIfNull]
-    [BsonRepresentation(BsonType.Decimal128, AllowTruncation = true)]
-    public decimal? Time2 { get; set; }
+    public double? Time2 { get; set; }
 }
