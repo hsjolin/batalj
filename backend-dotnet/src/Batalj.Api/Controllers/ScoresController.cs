@@ -16,8 +16,15 @@ public class EventScoresController : ScoresControllerBase
         CompetitionService competitionService,
         ActivityService activityService,
         ScoreService scoreService,
-        WebSocketConnectionManager wsManager)
-        : base(groupService, competitionService, activityService, scoreService, wsManager)
+        WebSocketConnectionManager wsManager,
+        CacheService cacheService)
+        : base(
+            groupService, 
+            competitionService, 
+            activityService, 
+            scoreService, 
+            wsManager,
+            cacheService)
     {
     }
 }
@@ -32,32 +39,42 @@ public class ActivityScoresController : ScoresControllerBase
         CompetitionService competitionService,
         ActivityService activityService,
         ScoreService scoreService,
-        WebSocketConnectionManager wsManager)
-        : base(groupService, competitionService, activityService, scoreService, wsManager)
+        WebSocketConnectionManager wsManager,
+        CacheService cacheService)
+        : base(
+            groupService, 
+            competitionService, 
+            activityService, 
+            scoreService, 
+            wsManager,
+            cacheService)
     {
     }
 }
 
 public abstract class ScoresControllerBase : ControllerBase
 {
-    protected readonly GroupService _groupService;
-    protected readonly CompetitionService _competitionService;
-    protected readonly ActivityService _activityService;
-    protected readonly ScoreService _scoreService;
-    protected readonly WebSocketConnectionManager _wsManager;
+    private readonly GroupService _groupService;
+    private readonly CompetitionService _competitionService;
+    private readonly ActivityService _activityService;
+    private readonly ScoreService _scoreService;
+    private readonly WebSocketConnectionManager _wsManager;
+    private readonly CacheService _cacheService;
 
     protected ScoresControllerBase(
         GroupService groupService,
         CompetitionService competitionService,
         ActivityService activityService,
         ScoreService scoreService,
-        WebSocketConnectionManager wsManager)
+        WebSocketConnectionManager wsManager,
+        CacheService cacheService)
     {
         _groupService = groupService;
         _competitionService = competitionService;
         _activityService = activityService;
         _scoreService = scoreService;
         _wsManager = wsManager;
+        _cacheService = cacheService;
     }
 
     protected async Task<(Group? group, Activity? activity, IActionResult? error)> ValidateAccessAsync(
@@ -122,11 +139,12 @@ public abstract class ScoresControllerBase : ControllerBase
             Time2 = request.Time2
         });
 
+        _cacheService.Invalidate(CacheKeys.MakeAllStatisticsKeys());
+
         await _wsManager.BroadcastToGroupAsync(new DataUpdatedContext
         {
             Type = EntityType.Score,
-            GroupId = group!.Id!,
-            Uri = $"/api/v1/groups/{groupSlug}/competitions/{competitionId}/events/{eventId}/scores"
+            GroupId = group!.Id!
         });
 
         return Ok(score);
@@ -140,11 +158,12 @@ public abstract class ScoresControllerBase : ControllerBase
 
         var result = await _scoreService.UpdateAsync(scoreId, updates);
 
+        _cacheService.Invalidate(CacheKeys.MakeAllStatisticsKeys());
+
         await _wsManager.BroadcastToGroupAsync(new DataUpdatedContext
         {
             Type = EntityType.Score,
-            GroupId = group!.Id!,
-            Uri = $"/api/v1/groups/{groupSlug}/competitions/{competitionId}/events/{eventId}/scores"
+            GroupId = group!.Id!
         });
 
         return Ok(result);
@@ -157,12 +176,12 @@ public abstract class ScoresControllerBase : ControllerBase
         if (error != null) return error;
 
         await _scoreService.DeleteAsync(scoreId);
+        _cacheService.Invalidate(CacheKeys.MakeAllStatisticsKeys());
 
         await _wsManager.BroadcastToGroupAsync(new DataUpdatedContext
         {
             Type = EntityType.Score,
-            GroupId = group!.Id!,
-            Uri = $"/api/v1/groups/{groupSlug}/competitions/{competitionId}/events/{eventId}/scores"
+            GroupId = group!.Id!
         });
 
         return Ok(new { success = true });

@@ -6,5 +6,3 @@ export * from "./competitions.js";
 export * from "./activities.js";
 export * from "./scores.js";
 
-// Re-export synchronize for websocket
-export { synchronize } from "./cache.js";

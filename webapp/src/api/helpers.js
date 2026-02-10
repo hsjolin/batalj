@@ -1,5 +1,4 @@
 import { host, baseUri, assureResponse } from "./config.js";
-import { get, set } from "./cache.js";
 
 export async function create(uri, extra) {
   const res = await fetch(`${host}${baseUri}${uri}`, {

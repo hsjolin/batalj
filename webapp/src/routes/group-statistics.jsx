@@ -19,19 +19,15 @@ export default function GroupStatistics() {
   useEffect(() => {
     const listenerRef = addWebsocketListener("group-statistics", params.groupSlug,
       async evnt => {
-        if (evnt.type === "message" && (
-          evnt.message === "score" ||
-          evnt.message === "activity" ||
-          evnt.message === "competition")
-        ) {
+        if (evnt.type === "message" && evnt.message === "score") {
           revalidator.revalidate();
         }
       }
     );
 
-    // return () => {
-    //   removeWebsocketListener(listenerRef);
-    // };
+    return () => {
+      removeWebsocketListener(listenerRef);
+    };
   }, []);
 
   // Statistics are already sorted by backend with tie-breaking logic

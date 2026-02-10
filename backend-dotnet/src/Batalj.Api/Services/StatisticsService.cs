@@ -10,32 +10,22 @@ public class StatisticsService
     private readonly ScoreService _scoreService;
     private readonly ContactService _contactService;
     private readonly CompetitionService _competitionService;
+    private readonly CacheService _cacheService;
 
     public StatisticsService(
         MongoDbService db,
         ActivityService activityService,
         ScoreService scoreService,
         ContactService contactService,
-        CompetitionService competitionService)
+        CompetitionService competitionService,
+        CacheService cacheService)
     {
         _db = db;
         _activityService = activityService;
         _scoreService = scoreService;
         _contactService = contactService;
         _competitionService = competitionService;
-    }
-
-    private static int GetPointsForPlacement(int placement)
-    {
-        return placement switch
-        {
-            1 => 10,
-            2 => 7,
-            3 => 5,
-            4 => 3,
-            5 => 1,
-            _ => 0
-        };
+        _cacheService = cacheService;
     }
 
     public async Task<List<ContactStatistics>> GetCompetitionStatisticsAsync(string competitionId)
@@ -45,6 +35,104 @@ public class StatisticsService
             return new List<ContactStatistics>();
         }
 
+        var competitionStatisticsKey = CacheKeys
+            .MakeCompetitionStatisticsKey(competitionId);
+
+        return await _cacheService.ReadThroughAsync(
+            competitionStatisticsKey,
+            () => GetCompetitionStatisticsInternalAsync(competitionId),
+            TimeSpan.FromDays(30)) ?? [];
+    }
+
+    public async Task<List<ContactStatistics>> GetGroupStatisticsAsync(string groupId)
+    {
+        if (groupId.Length != 24)
+        {
+            return new List<ContactStatistics>();
+        }
+
+        var groupStatisticsKey = CacheKeys
+            .MakeGroupStatisticsKey(groupId);
+
+        return await _cacheService.ReadThroughAsync(
+            groupStatisticsKey,
+            () => GetGroupStatisticsInternalAsync(groupId),
+            TimeSpan.FromDays(30)) ?? [];
+    }
+
+    private async Task<List<ContactStatistics>> GetGroupStatisticsInternalAsync(string groupId)
+    {
+        // Get all competitions for this group
+        var competitions = await _competitionService.GetByGroupIdAsync(groupId);
+        var contactStatsMap = new Dictionary<string, ContactStatistics>();
+
+        // Aggregate statistics from all competitions
+        foreach (var competition in competitions)
+        {
+            var compStats = await GetCompetitionStatisticsAsync(competition.Id!);
+
+            foreach (var stats in compStats)
+            {
+                if (!contactStatsMap.TryGetValue(stats.ContactId, out var aggregated))
+                {
+                    aggregated = new ContactStatistics
+                    {
+                        ContactId = stats.ContactId,
+                        ContactName = stats.ContactName,
+                        TotalPoints = 0,
+                        ActivityResults = new List<ActivityResult>()
+                    };
+                    contactStatsMap[stats.ContactId] = aggregated;
+                }
+
+                aggregated.TotalPoints += stats.TotalPoints;
+                aggregated.ActivityResults.AddRange(stats.ActivityResults);
+            }
+        }
+
+        // Sort results with tie-breaking logic
+        var results = contactStatsMap.Values.ToList();
+        results.Sort((a, b) =>
+        {
+            // First, sort by total points (descending)
+            if (b.TotalPoints != a.TotalPoints)
+            {
+                return b.TotalPoints.CompareTo(a.TotalPoints);
+            }
+
+            // Tie-breaker 1: Count number of first places
+            var aFirstPlaces = a.ActivityResults.Count(r => r.Placement == 1);
+            var bFirstPlaces = b.ActivityResults.Count(r => r.Placement == 1);
+            if (bFirstPlaces != aFirstPlaces)
+            {
+                return bFirstPlaces.CompareTo(aFirstPlaces);
+            }
+
+            // Tie-breaker 2: Count number of second places
+            var aSecondPlaces = a.ActivityResults.Count(r => r.Placement == 2);
+            var bSecondPlaces = b.ActivityResults.Count(r => r.Placement == 2);
+            if (bSecondPlaces != aSecondPlaces)
+            {
+                return bSecondPlaces.CompareTo(aSecondPlaces);
+            }
+
+            // Tie-breaker 3: Count number of third places
+            var aThirdPlaces = a.ActivityResults.Count(r => r.Placement == 3);
+            var bThirdPlaces = b.ActivityResults.Count(r => r.Placement == 3);
+            if (bThirdPlaces != aThirdPlaces)
+            {
+                return bThirdPlaces.CompareTo(aThirdPlaces);
+            }
+
+            // If still tied, maintain alphabetical order by name
+            return string.Compare(a.ContactName, b.ContactName, StringComparison.CurrentCulture);
+        });
+
+        return results;
+    }
+
+    private async Task<List<ContactStatistics>> GetCompetitionStatisticsInternalAsync(string competitionId)
+    {
         // Get all activities for this competition
         var activities = await _activityService.GetByCompetitionIdAsync(competitionId);
         var contactStatsMap = new Dictionary<string, ContactStatistics>();
@@ -199,79 +287,16 @@ public class StatisticsService
         return results;
     }
 
-    public async Task<List<ContactStatistics>> GetGroupStatisticsAsync(string groupId)
+    private static int GetPointsForPlacement(int placement)
     {
-        if (groupId.Length != 24)
+        return placement switch
         {
-            return new List<ContactStatistics>();
-        }
-
-        // Get all competitions for this group
-        var competitions = await _competitionService.GetByGroupIdAsync(groupId);
-        var contactStatsMap = new Dictionary<string, ContactStatistics>();
-
-        // Aggregate statistics from all competitions
-        foreach (var competition in competitions)
-        {
-            var compStats = await GetCompetitionStatisticsAsync(competition.Id!);
-
-            foreach (var stats in compStats)
-            {
-                if (!contactStatsMap.TryGetValue(stats.ContactId, out var aggregated))
-                {
-                    aggregated = new ContactStatistics
-                    {
-                        ContactId = stats.ContactId,
-                        ContactName = stats.ContactName,
-                        TotalPoints = 0,
-                        ActivityResults = new List<ActivityResult>()
-                    };
-                    contactStatsMap[stats.ContactId] = aggregated;
-                }
-
-                aggregated.TotalPoints += stats.TotalPoints;
-                aggregated.ActivityResults.AddRange(stats.ActivityResults);
-            }
-        }
-
-        // Sort results with tie-breaking logic
-        var results = contactStatsMap.Values.ToList();
-        results.Sort((a, b) =>
-        {
-            // First, sort by total points (descending)
-            if (b.TotalPoints != a.TotalPoints)
-            {
-                return b.TotalPoints.CompareTo(a.TotalPoints);
-            }
-
-            // Tie-breaker 1: Count number of first places
-            var aFirstPlaces = a.ActivityResults.Count(r => r.Placement == 1);
-            var bFirstPlaces = b.ActivityResults.Count(r => r.Placement == 1);
-            if (bFirstPlaces != aFirstPlaces)
-            {
-                return bFirstPlaces.CompareTo(aFirstPlaces);
-            }
-
-            // Tie-breaker 2: Count number of second places
-            var aSecondPlaces = a.ActivityResults.Count(r => r.Placement == 2);
-            var bSecondPlaces = b.ActivityResults.Count(r => r.Placement == 2);
-            if (bSecondPlaces != aSecondPlaces)
-            {
-                return bSecondPlaces.CompareTo(aSecondPlaces);
-            }
-
-            // Tie-breaker 3: Count number of third places
-            var aThirdPlaces = a.ActivityResults.Count(r => r.Placement == 3);
-            var bThirdPlaces = b.ActivityResults.Count(r => r.Placement == 3);
-            if (bThirdPlaces != aThirdPlaces)
-            {
-                return bThirdPlaces.CompareTo(aThirdPlaces);
-            }
-
-            // If still tied, maintain alphabetical order by name
-            return string.Compare(a.ContactName, b.ContactName, StringComparison.CurrentCulture);
-        });
-
-        return results;
+            1 => 10,
+            2 => 7,
+            3 => 5,
+            4 => 3,
+            5 => 1,
+            _ => 0
+        };
     }
 }
