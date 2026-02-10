@@ -9,51 +9,47 @@ public static class WebSocketHandler
     {
         app.Use(async (context, next) =>
         {
-            if (context.Request.Path.StartsWithSegments("/ws"))
-            {
-                if (context.WebSockets.IsWebSocketRequest)
-                {
-                    var groupSlug = context.Request.Path.Value?.TrimStart('/').Replace("ws/", "");
-
-                    if (string.IsNullOrEmpty(groupSlug))
-                    {
-                        context.Response.StatusCode = 400;
-                        return;
-                    }
-
-                    var groupService = context.RequestServices.GetRequiredService<GroupService>();
-                    var connectionManager = context.RequestServices.GetRequiredService<WebSocketConnectionManager>();
-                    var logger = context.RequestServices.GetRequiredService<ILogger<WebSocketConnectionManager>>();
-
-                    var group = await groupService.GetBySlugAsync(groupSlug);
-                    if (group == null)
-                    {
-                        context.Response.StatusCode = 404;
-                        return;
-                    }
-
-                    logger.LogInformation("Upgrade for group {GroupName}", group.Name);
-
-                    using var webSocket = await context.WebSockets.AcceptWebSocketAsync();
-                    connectionManager.AddConnection(webSocket, group);
-
-                    try
-                    {
-                        await HandleWebSocketAsync(webSocket, logger);
-                    }
-                    finally
-                    {
-                        connectionManager.RemoveConnection(webSocket);
-                    }
-                }
-                else
-                {
-                    context.Response.StatusCode = 400;
-                }
-            }
-            else
+            if (!context.Request.Path.StartsWithSegments("/ws"))
             {
                 await next();
+                return;
+            }
+            if (!context.WebSockets.IsWebSocketRequest)
+            {
+                context.Response.StatusCode = 400;
+                return;
+            }
+
+            var groupSlug = context.Request.Path.Value?.TrimStart('/').Replace("ws/", "");
+            if (string.IsNullOrEmpty(groupSlug))
+            {
+                context.Response.StatusCode = 400;
+                return;
+            }
+
+            var groupService = context.RequestServices.GetRequiredService<GroupService>();
+            var connectionManager = context.RequestServices.GetRequiredService<WebSocketConnectionManager>();
+            var logger = context.RequestServices.GetRequiredService<ILogger<WebSocketConnectionManager>>();
+
+            var group = await groupService.GetBySlugAsync(groupSlug);
+            if (group == null)
+            {
+                context.Response.StatusCode = 404;
+                return;
+            }
+
+            logger.LogInformation("Upgrade for group {GroupName}", group.Name);
+
+            using var webSocket = await context.WebSockets.AcceptWebSocketAsync();
+            connectionManager.AddConnection(webSocket, group);
+
+            try
+            {
+                await HandleWebSocketAsync(webSocket, logger);
+            }
+            finally
+            {
+                connectionManager.RemoveConnection(webSocket);
             }
         });
     }

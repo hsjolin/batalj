@@ -7,7 +7,9 @@ using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Configuration
+// Configuration - load local overrides (not checked in) if present
+builder.Configuration.AddJsonFile("appsettings.local.json", optional: true);
+
 builder.Services.Configure<MongoDbSettings>(options =>
 {
     options.ConnectionString = Environment.GetEnvironmentVariable("MONGODB_URI")
@@ -35,11 +37,6 @@ builder.Services.Configure<SmtpSettings>(options =>
         ?? "noreply@test.com";
 });
 
-#if DEBUG
-builder.Configuration.AddJsonFile("appsettings.local.json");
-#else
-builder.Configuration.AddJsonFile("")
-#endif
 // Services
 builder.Services.AddSingleton<MongoDbService>();
 builder.Services.AddSingleton<CacheService>();

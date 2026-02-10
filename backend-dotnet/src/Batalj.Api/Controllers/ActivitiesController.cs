@@ -111,8 +111,7 @@ public abstract class ActivitiesControllerBase : ControllerBase
         await _wsManager.BroadcastToGroupAsync(new DataUpdatedContext
         {
             Type = EntityType.Activity,
-            GroupId = group!.Id!,
-            Uri = $"/api/v1/groups/{groupSlug}/competitions/{competitionId}/events"
+            GroupId = group!.Id!
         });
 
         return Ok(activity);
@@ -150,8 +149,7 @@ public abstract class ActivitiesControllerBase : ControllerBase
         await _wsManager.BroadcastToGroupAsync(new DataUpdatedContext
         {
             Type = EntityType.Activity,
-            GroupId = group!.Id!,
-            Uri = $"/api/v1/groups/{groupSlug}/competitions/{competitionId}/events"
+            GroupId = group!.Id!
         });
 
         return Ok(result);
@@ -174,8 +172,7 @@ public abstract class ActivitiesControllerBase : ControllerBase
         await _wsManager.BroadcastToGroupAsync(new DataUpdatedContext
         {
             Type = EntityType.Activity,
-            GroupId = group!.Id!,
-            Uri = $"/api/v1/groups/{groupSlug}/competitions/{competitionId}/events"
+            GroupId = group!.Id!
         });
 
         return Ok(new { success = true });
