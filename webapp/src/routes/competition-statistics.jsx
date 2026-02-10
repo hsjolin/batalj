@@ -20,8 +20,8 @@ export default function CompetitionStatistics() {
 
     useEffect(() => {
         const listenerRef = addWebsocketListener("competition-statistics", params.groupSlug,
-            evnt => {
-                if (evnt.message === "score") {
+            async evnt => {
+                if (evnt.type === "score") {
                     revalidator.revalidate();
                 }
             }

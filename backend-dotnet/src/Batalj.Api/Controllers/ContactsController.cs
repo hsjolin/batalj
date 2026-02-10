@@ -75,8 +75,7 @@ public class ContactsController : ControllerBase
         await _wsManager.BroadcastToGroupAsync(new DataUpdatedContext
         {
             Type = EntityType.Contact,
-            GroupId = group.Id!,
-            Uri = $"/api/v1/groups/{groupSlug}/contacts"
+            GroupId = group.Id!
         });
 
         return Ok(contact);
@@ -114,8 +113,7 @@ public class ContactsController : ControllerBase
         await _wsManager.BroadcastToGroupAsync(new DataUpdatedContext
         {
             Type = EntityType.Contact,
-            GroupId = group.Id!,
-            Uri = $"/api/v1/groups/{groupSlug}/contacts"
+            GroupId = group.Id!
         });
 
         return Ok(result);
@@ -138,8 +136,7 @@ public class ContactsController : ControllerBase
         await _wsManager.BroadcastToGroupAsync(new DataUpdatedContext
         {
             Type = EntityType.Contact,
-            GroupId = group.Id!,
-            Uri = $"/api/v1/groups/{groupSlug}/contacts"
+            GroupId = group.Id!
         });
 
         return Ok(new { success = true });

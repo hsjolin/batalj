@@ -47,7 +47,7 @@ public class AuthController : ControllerBase
     public async Task<IActionResult> VerifyToken(string token)
     {
         // First, check if this is a pending group activation token
-        var pendingGroup = _cacheService.GetPendingGroupByToken(token);
+        var pendingGroup = _cacheService.Get<PendingGroup>($"PendingGroup-{token}");
         if (pendingGroup != null)
         {
             // Create the group from pending data

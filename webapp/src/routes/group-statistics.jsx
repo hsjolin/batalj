@@ -17,19 +17,19 @@ export default function GroupStatistics() {
     const params = useParams();
     const revalidator = useRevalidator();
 
-    useEffect(() => {
-        const listenerRef = addWebsocketListener("group-statistics", params.groupSlug,
-            evnt => {
-                if (evnt.message === "score") {
-                    revalidator.revalidate();
-                }
-            }
-        );
+  useEffect(() => {
+    const listenerRef = addWebsocketListener("group-statistics", params.groupSlug,
+      async evnt => {
+        if (evnt.type === "message" && evnt.message === "score") {
+          revalidator.revalidate();
+        }
+      }
+    );
 
-        return () => {
-            removeWebsocketListener(listenerRef);
-        };
-    }, []);
+    return () => {
+      removeWebsocketListener(listenerRef);
+    };
+  }, []);
 
     // Statistics are already sorted by backend with tie-breaking logic
     const sortedStats = statistics;

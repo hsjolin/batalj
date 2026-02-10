@@ -58,7 +58,7 @@ public partial class GroupsController : ControllerBase
 
         // Fire and forget email sending
         _ = _emailService.SendNewGroupEmailAsync(request.Mail!, request.Name!, token, request.Password!, groupSlug);
-        _cacheService.Set(groupSlug, pendingGroup);
+        _cacheService.Set($"PendingGroup-{token}", pendingGroup);
 
         return Ok(new { slug = groupSlug });
     }
