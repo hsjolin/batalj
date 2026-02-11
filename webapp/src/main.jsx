@@ -48,7 +48,7 @@ import {
 } from "./routes/destroy-activity"
 
 import ErrorPage from "./error-page";
-import { initOffline, setupOnlineListeners } from "./offline";
+import { registerServiceWorker } from "./offline";
 
 const router = createBrowserRouter([
   {
@@ -141,22 +141,7 @@ const router = createBrowserRouter([
 window.documentTitle = "Batalj";
 document.title = window.documentTitle;
 
-// Initialize offline functionality
-initOffline().then(() => {
-  console.log('Offline functionality initialized');
-});
-
-// Setup online/offline listeners
-setupOnlineListeners(
-  () => {
-    console.log('App is now online - syncing pending changes');
-    // Could show a toast notification here
-  },
-  () => {
-    console.log('App is now offline - changes will be queued');
-    // Could show a toast notification here
-  }
-);
+registerServiceWorker();
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

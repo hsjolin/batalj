@@ -20,11 +20,6 @@ import {
     deleteCompetition
 } from "../api";
 
-import {
-    addWebsocketListener,
-    removeWebsocketListener
-} from "../websocket";
-
 export async function loader({ params }) {
     const [activities, contacts, competition, group] = await Promise.all([
         getActivities(params.groupSlug, params.competitionId),
@@ -57,23 +52,6 @@ export default function Competition() {
 
     const [showActivities, setShowActivities] = useState(true);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-    useEffect(() => {
-        const listenerRef = addWebsocketListener("competition", params.groupSlug,
-            async evnt => {
-                if (evnt.type === "message" && (
-                    evnt.message === "activity" ||
-                    evnt.message === "competition")
-                ) {
-                    revalidator.revalidate();
-                }
-            }
-        );
-
-        return () => {
-            removeWebsocketListener(listenerRef);
-        };
-    }, []);
 
     return (
         <>

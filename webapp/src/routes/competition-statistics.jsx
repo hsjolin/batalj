@@ -2,6 +2,7 @@ import { useLoaderData, Form, useParams, useRevalidator } from "react-router-dom
 import { useEffect } from "react";
 import { getCompetitionStatistics, getCompetition, getActivities } from "../api";
 import { addWebsocketListener, removeWebsocketListener } from "../websocket";
+import { motion, AnimatePresence } from "framer-motion";
 
 export async function loader({ params }) {
     const [statistics, competition, activities] = await Promise.all([
@@ -64,12 +65,19 @@ export default function CompetitionStatistics() {
                                     <th className="points-col">Poäng</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <AnimatePresence>
                                 {sortedStats.map((stat, index) => {
                                     const position = index + 1;
                                     const medal = getMedalIcon(position);
                                     return (
-                                        <tr key={stat.contactId} className={position <= 3 ? `top-${position}` : ''}>
+                                        <motion.tr
+                                            key={stat.contactId}
+                                            layout
+                                            initial={{ opacity: 0, y: -10 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            transition={{ duration: 0.4 }}
+                                            className={position <= 3 ? `top-${position}` : ''}
+                                        >
                                             <td className="placement-col">
                                                 {medal ? (
                                                     <span className="medal">{medal}</span>
@@ -81,10 +89,10 @@ export default function CompetitionStatistics() {
                                             <td className="points-col">
                                                 <span className="points-badge">{stat.totalPoints}</span>
                                             </td>
-                                        </tr>
+                                        </motion.tr>
                                     );
                                 })}
-                            </tbody>
+                            </AnimatePresence>
                         </table>
                     </div>
 
@@ -124,9 +132,16 @@ export default function CompetitionStatistics() {
                                                             <th className="points-col">Poäng</th>
                                                         </tr>
                                                     </thead>
-                                                    <tbody>
+                                                    <AnimatePresence>
                                                         {activityResults.map((result) => (
-                                                            <tr key={result.contactId} className={result.placement <= 3 ? `top-${result.placement}` : ''}>
+                                                            <motion.tr
+                                                                key={result.contactId}
+                                                                layout
+                                                                initial={{ opacity: 0, y: -10 }}
+                                                                animate={{ opacity: 1, y: 0 }}
+                                                                transition={{ duration: 0.4 }}
+                                                                className={result.placement <= 3 ? `top-${result.placement}` : ''}
+                                                            >
                                                                 <td className="placement-col">
                                                                     <span className="medal">{getMedalIcon(result.placement)}</span>
                                                                 </td>
@@ -134,9 +149,9 @@ export default function CompetitionStatistics() {
                                                                 <td className="points-col">
                                                                     <span className="points-badge">{result.points}</span>
                                                                 </td>
-                                                            </tr>
+                                                            </motion.tr>
                                                         ))}
-                                                    </tbody>
+                                                    </AnimatePresence>
                                                 </table>
                                             </div>
                                         ) : (
@@ -181,9 +196,16 @@ export default function CompetitionStatistics() {
                                                             <th className="points-col">Poäng</th>
                                                         </tr>
                                                     </thead>
-                                                    <tbody>
+                                                    <AnimatePresence>
                                                         {participantResults.map((result) => (
-                                                            <tr key={result.activityId} className={result.placement <= 3 ? `top-${result.placement}` : ''}>
+                                                            <motion.tr
+                                                                key={result.activityId}
+                                                                layout
+                                                                initial={{ opacity: 0, y: -10 }}
+                                                                animate={{ opacity: 1, y: 0 }}
+                                                                transition={{ duration: 0.4 }}
+                                                                className={result.placement <= 3 ? `top-${result.placement}` : ''}
+                                                            >
                                                                 <td className="placement-col">
                                                                     <span className="medal">{getMedalIcon(result.placement)}</span>
                                                                 </td>
@@ -191,9 +213,9 @@ export default function CompetitionStatistics() {
                                                                 <td className="points-col">
                                                                     <span className="points-badge">{result.points}</span>
                                                                 </td>
-                                                            </tr>
+                                                            </motion.tr>
                                                         ))}
-                                                    </tbody>
+                                                    </AnimatePresence>
                                                 </table>
                                             </div>
                                         ) : (

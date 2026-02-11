@@ -15,6 +15,7 @@ import {
 } from "../api";
 import { useEffect, useState } from "react";
 import { addWebsocketListener, removeWebsocketListener } from "../websocket";
+import { motion, AnimatePresence } from "framer-motion";
 
 // Helper functions for time formatting (mm:ss:ms format)
 function secondsToTimeString(totalSeconds) {
@@ -154,11 +155,8 @@ export default function Activity() {
         revalidator.revalidate();
 
         const listenerRef = addWebsocketListener("activity", params.groupSlug,
-            async evnt => {
-                if (evnt.type === "message" && (
-                    evnt.message === "score" ||
-                    evnt.message === "activity")
-                ) {
+            evnt => {
+                if (evnt.message === "score") {
                     revalidator.revalidate();
                 }
             }
@@ -385,13 +383,25 @@ function ContactList({ contacts, activity, isEditMode }) {
     return (
         <div>
             <ul>
-                {contacts.map(contact => {
-                    return (
-                        <li key={contact._id} >
-                            <ContactResult contact={contact} activity={activity} isEditMode={isEditMode} />
-                        </li>
-                    );
-                })}
+                <AnimatePresence>
+                    {contacts.map(contact => {
+                        return isEditMode ? (
+                            <li key={contact._id}>
+                                <ContactResult contact={contact} activity={activity} isEditMode={isEditMode} />
+                            </li>
+                        ) : (
+                            <motion.li
+                                key={contact._id}
+                                layout
+                                initial={{ opacity: 0, y: -10 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.4 }}
+                            >
+                                <ContactResult contact={contact} activity={activity} isEditMode={isEditMode} />
+                            </motion.li>
+                        );
+                    })}
+                </AnimatePresence>
             </ul>
         </div>
     );

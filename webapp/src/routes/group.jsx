@@ -81,11 +81,10 @@ export default function Group() {
     const revalidator = useRevalidator();
     useEffect(() => {
         const listenerRef = addWebsocketListener("group", params.groupSlug,
-            async evnt => {
-                if (evnt.type === "message" && (
-                    evnt.message === "contact" ||
+            evnt => {
+                if (evnt.message === "contact" ||
                     evnt.message === "competition")
-                ) {
+                {
                     revalidator.revalidate();
                 }
             }

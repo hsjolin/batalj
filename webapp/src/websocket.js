@@ -35,13 +35,6 @@ export function openWebsocketConnection(groupSlug) {
 
         const entityType = messageObject.type;
 
-        // Invalidate service worker cache before fetching new data
-        if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-            navigator.serviceWorker.controller.postMessage({
-                type: 'INVALIDATE_API_CACHE'
-            });
-        }
-
         webSocketEventCallback({
             isError: false,
             type: "message",
