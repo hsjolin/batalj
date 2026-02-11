@@ -35,10 +35,9 @@ public class ScoreService
     {
         if (id.Length != 24) return false;
 
-        var updateDoc = new BsonDocument("$set", updates.ToBsonDocument());
         var result = await _db.Scores.UpdateOneAsync(
             s => s.Id == id,
-            new BsonDocumentUpdateDefinition<Score>(updateDoc)
+            updates.AsBsonDocumentUpdateDefinition<Score>()
         );
 
         return result.IsAcknowledged && result.ModifiedCount == 1;

@@ -9,18 +9,13 @@ public static class WebSocketHandler
     {
         app.Use(async (context, next) =>
         {
-            if (!context.Request.Path.StartsWithSegments("/ws"))
+            if (!context.WebSockets.IsWebSocketRequest)
             {
                 await next();
                 return;
             }
-            if (!context.WebSockets.IsWebSocketRequest)
-            {
-                context.Response.StatusCode = 400;
-                return;
-            }
-
-            var groupSlug = context.Request.Path.Value?.TrimStart('/').Replace("ws/", "");
+            
+            var groupSlug = context.Request.Path.Value?.TrimStart('/');
             if (string.IsNullOrEmpty(groupSlug))
             {
                 context.Response.StatusCode = 400;
