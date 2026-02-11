@@ -2,6 +2,7 @@ using Batalj.Api.Configuration;
 using Batalj.Api.Middleware;
 using Batalj.Api.Services;
 using Batalj.Api.WebSockets;
+using MailKit;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -16,6 +17,13 @@ builder.Services.Configure<MongoDbSettings>(options =>
         ?? builder.Configuration["MongoDb:ConnectionString"]
         ?? "mongodb://localhost:27017/?retryWrites=true";
     options.DatabaseName = builder.Configuration["MongoDb:DatabaseName"] ?? "batalj";
+});
+
+builder.Services.Configure<WebContext>(options =>
+{
+    options.BaseUrl = Environment.GetEnvironmentVariable("BASE_URL")
+        ?? builder.Configuration["BaseUrl"]
+        ?? "not_set";
 });
 
 builder.Services.Configure<SmtpSettings>(options =>
@@ -36,6 +44,8 @@ builder.Services.Configure<SmtpSettings>(options =>
         ?? builder.Configuration["Smtp:From"]
         ?? "noreply@test.com";
 });
+
+
 
 // Services
 builder.Services.AddSingleton<MongoDbService>();

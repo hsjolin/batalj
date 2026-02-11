@@ -38,10 +38,9 @@ public class GroupService
     {
         if (id.Length != 24) return false;
 
-        var updateDoc = new BsonDocument("$set", updates.ToBsonDocument());
         var result = await _db.Groups.UpdateOneAsync(
             g => g.Id == id,
-            new BsonDocumentUpdateDefinition<Group>(updateDoc)
+            updates.AsBsonDocumentUpdateDefinition<Group>()
         );
 
         return result.IsAcknowledged && result.ModifiedCount == 1;

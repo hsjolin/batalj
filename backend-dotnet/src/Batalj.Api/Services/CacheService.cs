@@ -46,7 +46,7 @@ public class CacheService : IHostedService, IDisposable
         {
             foreach(var cacheEntry in _cache.Where(entry => entry.Key.StartsWith(key)))
             {
-                Set(key, default, TimeSpan.Zero);
+                _cache.TryRemove(cacheEntry.Key, out _);
             }
         }
     }
