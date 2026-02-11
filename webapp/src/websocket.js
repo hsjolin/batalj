@@ -1,4 +1,3 @@
-import { synchronize } from "./api";
 import { wsHost } from "./api/config";
 
 const wsContext = {};
@@ -34,22 +33,14 @@ export function openWebsocketConnection(groupSlug) {
             console.log(`Failed to parse a message: ${messageEvent.data}`);
         }
 
-        // Map "event" to "activity" for backward compatibility
-        const entityType = messageObject.type === "event"
-            ? "activity" : messageObject.type;
+        const entityType = messageObject.type;
 
         // Invalidate service worker cache before fetching new data
         if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
             navigator.serviceWorker.controller.postMessage({
                 type: 'INVALIDATE_API_CACHE'
             });
-            // Small delay to ensure cache is cleared before fetch
-            await new Promise(resolve => setTimeout(resolve, 50));
         }
-
-        synchronize(entityType === "activity"
-            ? "activities"
-            : entityType, messageObject.uri);
 
         webSocketEventCallback({
             isError: false,

@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Batalj Remote Deployment Script for Unraid
-# Usage: ./deploy-remote.sh [server-address] [action]
+# Usage: ./deploy-remote.sh [server-address] [action] [target]
 
 set -e
 
@@ -15,9 +15,22 @@ NC='\033[0m' # No Color
 # Configuration
 SERVER=${1:-""}
 ACTION=${2:-deploy}
+TARGET=${3:-all}
 REMOTE_USER=${REMOTE_USER:-root}
-REMOTE_PATH=${REMOTE_PATH:-/mnt/user/appdata/batalj}
+REMOTE_PATH=${REMOTE_PATH:-/mnt/user/appdata/batalj/dist}
+CONFIG_PATH=${CONFIG_PATH:-/mnt/user/appdata/batalj}
 PROJECT_NAME="batalj"
+
+# Map target names to docker compose service names
+resolve_service() {
+    case $1 in
+        webapp)   echo "webapp" ;;
+        backend)  echo "backend" ;;
+        database) echo "mongodb" ;;
+        all)      echo "" ;;
+        *)        print_message "$RED" "Error: Invalid target '$1'. Use: webapp, backend, database, all"; exit 1 ;;
+    esac
+}
 
 # Print colored message
 print_message() {
@@ -28,7 +41,7 @@ print_message() {
 
 # Print usage
 usage() {
-    echo "Usage: $0 <server-address> [action]"
+    echo "Usage: $0 <server-address> [action] [target]"
     echo ""
     echo "Arguments:"
     echo "  server-address  - IP address or hostname of Unraid server"
@@ -41,15 +54,24 @@ usage() {
     echo "  logs            - Show logs from server"
     echo "  status          - Show service status"
     echo "  cleanup         - Remove old images and containers"
+    echo "  copy            - Just copies the files"
+    echo ""
+    echo "Targets:"
+    echo "  all             - All services (default)"
+    echo "  webapp          - Webapp only"
+    echo "  backend         - Backend only"
+    echo "  database        - Database only"
     echo ""
     echo "Environment variables:"
     echo "  REMOTE_USER     - SSH user (default: root)"
-    echo "  REMOTE_PATH     - Deployment path (default: /mnt/user/appdata/batalj)"
+    echo "  REMOTE_PATH     - Deployment path (default: /mnt/user/appdata/batalj/dist)"
+    echo "  CONFIG_PATH     - Path for config files (default: /mnt/user/appdata/batalj)"
     echo ""
     echo "Examples:"
     echo "  $0 192.168.1.100 deploy"
-    echo "  $0 unraid.local start"
-    echo "  REMOTE_USER=admin $0 192.168.1.100 deploy"
+    echo "  $0 192.168.1.100 deploy webapp"
+    echo "  $0 192.168.1.100 restart backend"
+    echo "  $0 unraid.local logs backend"
     exit 1
 }
 
@@ -60,10 +82,13 @@ if [ -z "$SERVER" ]; then
 fi
 
 # Validate action
-if [[ ! "$ACTION" =~ ^(deploy|start|stop|restart|logs|status|cleanup)$ ]]; then
+if [[ ! "$ACTION" =~ ^(deploy|start|stop|restart|logs|status|cleanup|copy)$ ]]; then
     print_message "$RED" "Error: Invalid action '$ACTION'"
     usage
 fi
+
+# Resolve target to docker compose service name
+SERVICE=$(resolve_service "$TARGET")
 
 # SSH connection test
 print_message "$BLUE" "Testing connection to $REMOTE_USER@$SERVER..."
@@ -75,9 +100,22 @@ if ! ssh -o ConnectTimeout=5 -o BatchMode=yes "$REMOTE_USER@$SERVER" exit 2>/dev
 fi
 print_message "$GREEN" "Connection successful!"
 
+# Helper: run docker compose on remote
+remote_compose() {
+    local cmd="$*"
+    ssh "$REMOTE_USER@$SERVER" "
+        cd $REMOTE_PATH
+        if docker compose version &> /dev/null; then
+            docker compose $cmd
+        else
+            docker-compose $cmd
+        fi
+    "
+}
+
 # Execute action
 case $ACTION in
-    deploy)
+    copy)
         print_message "$BLUE" "Deploying $PROJECT_NAME to $SERVER..."
 
         # Create remote directory
@@ -95,101 +133,110 @@ case $ACTION in
             --exclude '*.log' \
             --exclude 'webapp/.vscode' \
             --exclude 'mongodb_data_dev' \
+            --exclude 'appsettings.*.json' \
+            --exclude 'appsettings.json' \
+            --exclude 'deploy.sh' \
+            --exclude 'deploy-remote.sh' \
+            --exclude '.env' \
+            --exclude 'bin' \
+            --exclude 'obj' \
             ./ "$REMOTE_USER@$SERVER:$REMOTE_PATH/"
 
         # Check if .env exists, if not copy from example
         print_message "$YELLOW" "Checking environment configuration..."
         ssh "$REMOTE_USER@$SERVER" "
-            cd $REMOTE_PATH
+            cd $CONFIG_PATH
             if [ ! -f .env ]; then
                 echo 'Creating .env from .env.example...'
-                cp .env.example .env
+                cp $REMOTE_PATH/.env.example .env
                 echo 'Please edit .env file with your configuration!'
             fi
+
+            cp .env $REMOTE_PATH/.env
+        "
+        ;;
+    deploy)
+        print_message "$BLUE" "Deploying $PROJECT_NAME ($TARGET) to $SERVER..."
+
+        # Create remote directory
+        print_message "$YELLOW" "Creating remote directory..."
+        ssh "$REMOTE_USER@$SERVER" "mkdir -p $REMOTE_PATH"
+
+        # Sync files to server (excluding node_modules, .git, etc)
+        print_message "$YELLOW" "Syncing files to server..."
+        rsync -avz --delete \
+            --exclude 'node_modules' \
+            --exclude '.git' \
+            --exclude '.vscode' \
+            --exclude '.idea' \
+            --exclude 'dist' \
+            --exclude '*.log' \
+            --exclude 'webapp/.vscode' \
+            --exclude 'mongodb_data_dev' \
+            --exclude 'appsettings.*.json' \
+            --exclude 'appsettings.json' \
+            --exclude 'deploy.sh' \
+            --exclude 'deploy-remote.sh' \
+            --exclude '.env' \
+            --exclude 'bin' \
+            --exclude 'obj' \
+            ./ "$REMOTE_USER@$SERVER:$REMOTE_PATH/"
+
+        # Check if .env exists, if not copy from example
+        print_message "$YELLOW" "Checking environment configuration..."
+        ssh "$REMOTE_USER@$SERVER" "
+            cd $CONFIG_PATH
+            if [ ! -f .env ]; then
+                echo 'Creating .env from .env.example...'
+                cp $REMOTE_PATH/.env.example .env
+                echo 'Please edit .env file with your configuration!'
+            fi
+
+            cp .env $REMOTE_PATH/.env
         "
 
-        # Detect and use correct docker compose command
-        print_message "$YELLOW" "Building and starting services..."
-        ssh "$REMOTE_USER@$SERVER" "
-            cd $REMOTE_PATH
-            if docker compose version &> /dev/null; then
-                DOCKER_COMPOSE='docker compose'
-            elif command -v docker-compose &> /dev/null; then
-                DOCKER_COMPOSE='docker-compose'
-            else
-                echo 'Error: Neither docker compose nor docker-compose found'
-                exit 1
-            fi
-            \$DOCKER_COMPOSE down
-            \$DOCKER_COMPOSE up -d --build
-        "
+        # Build and start services
+        print_message "$YELLOW" "Building and starting ${TARGET}..."
+        if [ -n "$SERVICE" ]; then
+            remote_compose "up -d --no-deps --build $SERVICE"
+        else
+            remote_compose "down"
+            remote_compose "up -d --build"
+        fi
 
         print_message "$GREEN" "Deployment successful!"
-        print_message "$YELLOW" "Configure your nginx reverse proxy to point to port 7701"
-        print_message "$YELLOW" "Application will be available at: https://batalj.app"
         ;;
 
     start)
-        print_message "$YELLOW" "Starting services on $SERVER..."
-        ssh "$REMOTE_USER@$SERVER" "
-            cd $REMOTE_PATH
-            if docker compose version &> /dev/null; then
-                docker compose up -d
-            else
-                docker-compose up -d
-            fi
-        "
+        print_message "$YELLOW" "Starting ${TARGET} on $SERVER..."
+        remote_compose "up -d $SERVICE"
         print_message "$GREEN" "Services started!"
         ;;
 
     stop)
-        print_message "$YELLOW" "Stopping services on $SERVER..."
-        ssh "$REMOTE_USER@$SERVER" "
-            cd $REMOTE_PATH
-            if docker compose version &> /dev/null; then
-                docker compose down
-            else
-                docker-compose down
-            fi
-        "
+        print_message "$YELLOW" "Stopping ${TARGET} on $SERVER..."
+        if [ -n "$SERVICE" ]; then
+            remote_compose "stop $SERVICE"
+        else
+            remote_compose "down"
+        fi
         print_message "$GREEN" "Services stopped!"
         ;;
 
     restart)
-        print_message "$YELLOW" "Restarting services on $SERVER..."
-        ssh "$REMOTE_USER@$SERVER" "
-            cd $REMOTE_PATH
-            if docker compose version &> /dev/null; then
-                docker compose restart
-            else
-                docker-compose restart
-            fi
-        "
+        print_message "$YELLOW" "Restarting ${TARGET} on $SERVER..."
+        remote_compose "restart $SERVICE"
         print_message "$GREEN" "Services restarted!"
         ;;
 
     logs)
-        print_message "$YELLOW" "Showing logs from $SERVER (Ctrl+C to exit)..."
-        ssh "$REMOTE_USER@$SERVER" "
-            cd $REMOTE_PATH
-            if docker compose version &> /dev/null; then
-                docker compose logs -f
-            else
-                docker-compose logs -f
-            fi
-        "
+        print_message "$YELLOW" "Showing logs for ${TARGET} from $SERVER (Ctrl+C to exit)..."
+        remote_compose "logs -f $SERVICE"
         ;;
 
     status)
         print_message "$YELLOW" "Service status on $SERVER:"
-        ssh "$REMOTE_USER@$SERVER" "
-            cd $REMOTE_PATH
-            if docker compose version &> /dev/null; then
-                docker compose ps
-            else
-                docker-compose ps
-            fi
-        "
+        remote_compose "ps $SERVICE"
         ;;
 
     cleanup)

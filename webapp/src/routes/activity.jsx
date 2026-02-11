@@ -28,7 +28,7 @@ function secondsToTimeString(totalSeconds) {
 function timeStringToSeconds(timeString) {
     if (!timeString) return 0;
 
-    const singleValue = Number.isInteger(Number(timeString)) 
+    const singleValue = Number.isInteger(Number(timeString))
         && timeString.length <= 2;
 
     if (singleValue) {
@@ -44,7 +44,7 @@ function timeStringToSeconds(timeString) {
             parts[i - 1] = parseInt(strVal) || 0;
         }
     }
-   
+
     const minutes = parts[0];
     const seconds = parts[1];
     const milliseconds = parts[2];
@@ -84,7 +84,7 @@ export async function loader({ params }) {
     // Sort contacts based on activity type
     contactsWithScore.sort((a, b) => {
         const resultA = (a.result + a.adjustment || 0) ?? null;
-        const resultB = (b.result +  + a.adjustment || 0) ?? null;
+        const resultB = (b.result + + a.adjustment || 0) ?? null;
 
         // Contacts without results go to the end
         if (resultA === null && resultB === null) return 0;
@@ -115,6 +115,7 @@ export async function loader({ params }) {
                 return resultB - resultA;
         }
     });
+
     return { activity, contactsWithScore };
 }
 
@@ -168,6 +169,15 @@ export default function Activity() {
         };
     }, [params.activityId]);
 
+    if (isEditMode) {
+        contactsWithScore.sort((a, b) => {
+            const nameA = a.first ?? a.last ?? "";
+            const nameB = b.first ?? b.last ?? "";
+
+            return nameA.localeCompare(nameB, "sv");
+        });
+    }
+
     return (
         <div id="activity">
             <div>
@@ -197,7 +207,10 @@ export default function Activity() {
                         <button
                             type="button"
                             className="icon-button"
-                            onClick={() => setIsEditMode(!isEditMode)}
+                            onClick={() => {
+                                setIsEditMode(!isEditMode);
+                                revalidator.revalidate();
+                            }}
                             title={isEditMode ? "Lås sidan" : "Lås upp för redigering"}>
                             <span className="material-icons">
                                 {isEditMode ? 'lock_open' : 'lock'}
