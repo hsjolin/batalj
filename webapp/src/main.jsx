@@ -109,7 +109,8 @@ const router = createBrowserRouter([
           {
             index: true,
             element: <CompetitionStatistics />,
-            loader: competitionStatisticsLoader
+            loader: competitionStatisticsLoader,
+            action: competitionAction
           },
           {
             path: "statistics",

@@ -2,7 +2,6 @@ using Batalj.Api.Configuration;
 using Batalj.Api.Middleware;
 using Batalj.Api.Services;
 using Batalj.Api.WebSockets;
-using MailKit;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 

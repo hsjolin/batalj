@@ -48,7 +48,6 @@ export default function Competition() {
     const { activities, competition, group } = useLoaderData();
     const navigation = useNavigation();
     const params = useParams();
-    const revalidator = useRevalidator();
 
     const [showActivities, setShowActivities] = useState(true);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);

@@ -55,10 +55,25 @@ export default function Login() {
         }
     }, [searchParams, navigate]);
 
+    const brandPanel = (
+        <div className="login-brand">
+            <span className="material-icons login-brand-icon">emoji_events</span>
+            <h1>Batalj</h1>
+            <p>Skapa tävlingar, registrera resultat och följ ställningen i realtid.</p>
+        </div>
+    );
+
     if (verifying) {
         return (
             <div id="login">
-                <h1>Verifierar inbjudan...</h1>
+                {brandPanel}
+                <div className="login-card">
+                    <div className="login-header">
+                        <span className="material-icons login-icon">emoji_events</span>
+                        <h1>Batalj</h1>
+                    </div>
+                    <p>Verifierar inbjudan...</p>
+                </div>
             </div>
         );
     }
@@ -66,103 +81,116 @@ export default function Login() {
     if (actionData?.groupCreated) {
         return (
             <div id="login">
-                <h1>Batalj</h1>
-                <h2>Aktiveringsmail skickat!</h2>
-                <p>
-                    Vi har skickat ett mail till <strong>{actionData.email}</strong> med en länk för att aktivera din grupp.
-                </p>
-                <p>
-                    Kolla din inkorg (och skräpposten) och klicka på länken i mailet för att komma igång.
-                </p>
-                <p>
+                {brandPanel}
+                <div className="login-card">
+                    <div className="login-header">
+                        <span className="material-icons login-icon">emoji_events</span>
+                        <h1>Batalj</h1>
+                    </div>
+                    <div className="login-success">
+                        <span className="material-icons">mark_email_read</span>
+                        <h2>Aktiveringsmail skickat!</h2>
+                    </div>
+                    <p>
+                        Vi har skickat ett mail till <strong>{actionData.email}</strong> med en länk för att aktivera din grupp.
+                    </p>
+                    <p>
+                        Kolla din inkorg (och skräpposten) och klicka på länken i mailet för att komma igång.
+                    </p>
                     <button type="button" onClick={() => window.location.reload()}>
                         Tillbaka till inloggning
                     </button>
-                </p>
+                </div>
             </div>
         );
     }
 
     return (
         <div id="login">
-            <h1>Batalj</h1>
+            {brandPanel}
+            <div className="login-card">
+                <div className="login-header">
+                    <span className="material-icons login-icon">emoji_events</span>
+                    <h1>Batalj</h1>
+                </div>
 
-            {!showCreateGroup ? (
-                <>
-                    <h2>Logga in</h2>
-                    <Form method="post">
-                        <div>
-                            <label htmlFor="groupSlug">Grupp-ID:</label>
-                            <input
-                                type="text"
-                                id="groupSlug"
-                                name="groupSlug"
-                                required
-                                placeholder="t.ex. broedrakampen"
-                            />
+                {!showCreateGroup ? (
+                    <>
+                        <h2>Logga in</h2>
+                        <Form method="post">
+                            <div>
+                                <label htmlFor="groupSlug">Grupp-ID</label>
+                                <input
+                                    type="text"
+                                    id="groupSlug"
+                                    name="groupSlug"
+                                    required
+                                    placeholder="t.ex. familjekampen1256"
+                                />
+                            </div>
+                            <div>
+                                <label htmlFor="password">Lösenord</label>
+                                <input
+                                    type="password"
+                                    id="password"
+                                    name="password"
+                                    required
+                                />
+                            </div>
+                            {(error || actionData?.error) && <p className="error">{error || actionData.error}</p>}
+                            <button type="submit" name="intent" value="login">Logga in</button>
+                        </Form>
+                        <div className="login-footer">
+                            <button type="button" className="text" onClick={() => setShowCreateGroup(true)}>
+                                Skapa ny grupp
+                            </button>
                         </div>
-                        <div>
-                            <label htmlFor="password">Lösenord:</label>
-                            <input
-                                type="password"
-                                id="password"
-                                name="password"
-                                required
-                            />
+                    </>
+                ) : (
+                    <>
+                        <h2>Skapa ny grupp</h2>
+                        <Form method="post">
+                            <div>
+                                <label htmlFor="groupName">Gruppnamn</label>
+                                <input
+                                    type="text"
+                                    id="groupName"
+                                    name="groupName"
+                                    required
+                                    placeholder="t.ex. Brödrakampen 2026"
+                                />
+                            </div>
+                            <div>
+                                <label htmlFor="mail">E-post</label>
+                                <input
+                                    type="email"
+                                    id="mail"
+                                    name="mail"
+                                    required
+                                    placeholder="din@email.se"
+                                />
+                            </div>
+                            <div>
+                                <label htmlFor="password">Lösenord</label>
+                                <input
+                                    type="password"
+                                    id="password"
+                                    name="password"
+                                    required
+                                    placeholder="Välj ett lösenord"
+                                />
+                            </div>
+                            {(error || actionData?.error) && <p className="error">{error || actionData.error}</p>}
+                            <button type="submit" name="intent" value="create-group">Skapa grupp</button>
+                        </Form>
+                        <div className="login-footer">
+                            <button type="button" className="text" onClick={() => setShowCreateGroup(false)}>
+                                Tillbaka till inloggning
+                            </button>
                         </div>
-                        {(error || actionData?.error) && <p className="error">{error || actionData.error}</p>}
-                        <button type="submit" name="intent" value="login">Logga in</button>
-                    </Form>
-                    <p>
-                        <button type="button" onClick={() => setShowCreateGroup(true)}>
-                            Skapa ny grupp
-                        </button>
-                    </p>
-                </>
-            ) : (
-                <>
-                    <h2>Skapa ny grupp</h2>
-                    <Form method="post">
-                        <div>
-                            <label htmlFor="groupName">Gruppnamn:</label>
-                            <input
-                                type="text"
-                                id="groupName"
-                                name="groupName"
-                                required
-                                placeholder="t.ex. Brödrakampen 2026"
-                            />
-                        </div>
-                        <div>
-                            <label htmlFor="mail">E-post:</label>
-                            <input
-                                type="email"
-                                id="mail"
-                                name="mail"
-                                required
-                                placeholder="din@email.se"
-                            />
-                        </div>
-                        <div>
-                            <label htmlFor="password">Lösenord:</label>
-                            <input
-                                type="password"
-                                id="password"
-                                name="password"
-                                required
-                                placeholder="Välj ett lösenord"
-                            />
-                        </div>
-                        {(error || actionData?.error) && <p className="error">{error || actionData.error}</p>}
-                        <button type="submit" name="intent" value="create-group">Skapa grupp</button>
-                    </Form>
-                    <p>
-                        <button type="button" onClick={() => setShowCreateGroup(false)}>
-                            Tillbaka till inloggning
-                        </button>
-                    </p>
-                </>
-            )}
+                    </>
+                )}
+            </div>
         </div>
     );
 }

@@ -4,11 +4,13 @@ using Batalj.Api.Middleware;
 using Batalj.Api.Models;
 using Batalj.Api.Services;
 using Batalj.Api.WebSockets;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Batalj.Api.Controllers;
 
 [ApiController]
+[RequireAuth]
 [Route("api/v1/groups")]
 public partial class GroupsController : ControllerBase
 {
@@ -32,6 +34,7 @@ public partial class GroupsController : ControllerBase
         _wsManager = wsManager;
     }
 
+    [AllowAnonymous]
     [HttpPost("newSlug")]
     public async Task<IActionResult> CreateNewSlug([FromBody] NewSlugRequest request)
     {
@@ -66,12 +69,6 @@ public partial class GroupsController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> CreateGroup([FromBody] CreateGroupRequest request)
     {
-        var currentGroup = HttpContext.GetCurrentGroup();
-        if (currentGroup == null)
-        {
-            return Unauthorized(new { error = "Not authenticated" });
-        }
-
         var group = await _groupService.CreateAsync(new Models.Group
         {
             Name = request.Name ?? "",
@@ -92,12 +89,7 @@ public partial class GroupsController : ControllerBase
     [HttpGet("{groupSlug}")]
     public async Task<IActionResult> GetGroup(string groupSlug)
     {
-        var currentGroup = HttpContext.GetCurrentGroup();
-        if (currentGroup == null)
-        {
-            return Unauthorized(new { error = "Not authenticated" });
-        }
-
+        var currentGroup = HttpContext.GetCurrentGroup()!;
         var group = await _groupService.GetBySlugAsync(groupSlug);
         if (group == null)
         {
@@ -116,12 +108,7 @@ public partial class GroupsController : ControllerBase
     [HttpPut("{groupSlug}")]
     public async Task<IActionResult> UpdateGroup(string groupSlug, [FromBody] object updates)
     {
-        var currentGroup = HttpContext.GetCurrentGroup();
-        if (currentGroup == null)
-        {
-            return Unauthorized(new { error = "Not authenticated" });
-        }
-
+        var currentGroup = HttpContext.GetCurrentGroup()!;
         var group = await _groupService.GetBySlugAsync(groupSlug);
         if (group == null)
         {
@@ -140,12 +127,7 @@ public partial class GroupsController : ControllerBase
     [HttpDelete("{groupSlug}")]
     public async Task<IActionResult> DeleteGroup(string groupSlug)
     {
-        var currentGroup = HttpContext.GetCurrentGroup();
-        if (currentGroup == null)
-        {
-            return Unauthorized(new { error = "Not authenticated" });
-        }
-
+        var currentGroup = HttpContext.GetCurrentGroup()!;
         var group = await _groupService.GetBySlugAsync(groupSlug);
         if (group == null)
         {
@@ -164,12 +146,7 @@ public partial class GroupsController : ControllerBase
     [HttpPost("{groupSlug}/invite")]
     public async Task<IActionResult> InviteToGroup(string groupSlug, [FromBody] InviteRequest request)
     {
-        var currentGroup = HttpContext.GetCurrentGroup();
-        if (currentGroup == null)
-        {
-            return Unauthorized(new { error = "Not authenticated" });
-        }
-
+        var currentGroup = HttpContext.GetCurrentGroup()!;
         var group = await _groupService.GetBySlugAsync(groupSlug);
         if (group == null)
         {
@@ -204,12 +181,7 @@ public partial class GroupsController : ControllerBase
     [HttpGet("{groupSlug}/statistics")]
     public async Task<IActionResult> GetGroupStatistics(string groupSlug)
     {
-        var currentGroup = HttpContext.GetCurrentGroup();
-        if (currentGroup == null)
-        {
-            return Unauthorized(new { error = "Not authenticated" });
-        }
-
+        var currentGroup = HttpContext.GetCurrentGroup()!;
         var group = await _groupService.GetBySlugAsync(groupSlug);
         if (group == null)
         {

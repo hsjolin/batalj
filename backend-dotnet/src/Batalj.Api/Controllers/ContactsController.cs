@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Batalj.Api.Controllers;
 
 [ApiController]
+[RequireAuth]
 [Route("api/v1/groups/{groupSlug}/contacts")]
 public class ContactsController : ControllerBase
 {
@@ -26,11 +27,7 @@ public class ContactsController : ControllerBase
 
     private async Task<(Group? group, IActionResult? error)> GetAndValidateGroupAsync(string groupSlug)
     {
-        var currentGroup = HttpContext.GetCurrentGroup();
-        if (currentGroup == null)
-        {
-            return (null, Unauthorized(new { error = "Not authenticated" }));
-        }
+        var currentGroup = HttpContext.GetCurrentGroup()!;
 
         var group = await _groupService.GetBySlugAsync(groupSlug);
         if (group == null)

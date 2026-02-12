@@ -8,6 +8,7 @@ namespace Batalj.Api.Controllers;
 
 // Events route (legacy)
 [ApiController]
+[RequireAuth]
 [Route("api/v1/groups/{groupSlug}/competitions/{competitionId}/events/{eventId}/scores")]
 public class EventScoresController : ScoresControllerBase
 {
@@ -31,6 +32,7 @@ public class EventScoresController : ScoresControllerBase
 
 // Activities route (new naming)
 [ApiController]
+[RequireAuth]
 [Route("api/v1/groups/{groupSlug}/competitions/{competitionId}/activities/{eventId}/scores")]
 public class ActivityScoresController : ScoresControllerBase
 {
@@ -80,11 +82,7 @@ public abstract class ScoresControllerBase : ControllerBase
     protected async Task<(Group? group, Activity? activity, IActionResult? error)> ValidateAccessAsync(
         string groupSlug, string competitionId, string eventId)
     {
-        var currentGroup = HttpContext.GetCurrentGroup();
-        if (currentGroup == null)
-        {
-            return (null, null, Unauthorized(new { error = "Not authenticated" }));
-        }
+        var currentGroup = HttpContext.GetCurrentGroup()!;
 
         var group = await _groupService.GetBySlugAsync(groupSlug);
         if (group == null)
@@ -132,8 +130,8 @@ public abstract class ScoresControllerBase : ControllerBase
         {
             EventId = eventId,
             ContactId = request.ContactId ?? "",
-            ScoreValue = request.Score,
-            Result = request.Result,
+            ScoreValue = decimal.Round(request.Result, 2),
+            Result = decimal.Round(request.Result, 2),
             Adjustment = request.Adjustment,
             Time1 = request.Time1,
             Time2 = request.Time2
@@ -191,9 +189,9 @@ public abstract class ScoresControllerBase : ControllerBase
 public class CreateScoreRequest
 {
     public string? ContactId { get; set; }
-    public double Score { get; set; }
-    public double Result { get; set; }
-    public double? Adjustment { get; set; }
-    public double? Time1 { get; set; }
-    public double? Time2 { get; set; }
+    public decimal Score { get; set; }
+    public decimal Result { get; set; }
+    public decimal? Adjustment { get; set; }
+    public decimal? Time1 { get; set; }
+    public decimal? Time2 { get; set; }
 }

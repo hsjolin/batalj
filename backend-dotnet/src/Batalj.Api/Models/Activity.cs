@@ -27,5 +27,5 @@ public class Activity
 
     [BsonElement("targetValue")]
     [BsonIgnoreIfNull]
-    public double? TargetValue { get; set; }
+    public decimal? TargetValue { get; set; }
 }

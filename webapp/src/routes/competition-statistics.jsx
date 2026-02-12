@@ -242,7 +242,7 @@ export default function CompetitionStatistics() {
                 <Form
                     method="post"
                     onSubmit={(e) => {
-                        if (!confirm(`Vill du verkligen ta bort ${competition.name ?? ""}`)) {
+                        if (!confirm(`Vill du verkligen ta bort ${competition.name ?? "tävlingen"}?`)) {
                             e.preventDefault();
                         }
                     }}>

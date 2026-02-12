@@ -146,7 +146,7 @@ public class StatisticsService
             // Calculate result values based on activity type
             var resultsWithValues = scores.Select(score =>
             {
-                double value = score.Result + (score.Adjustment ?? 0);
+                var value = score.Result + (score.Adjustment ?? 0);
 
                 if (activity.ActivityType == ActivityType.TIME_MATCHING && score.Time1.HasValue && score.Time2.HasValue)
                 {
