@@ -1,8 +1,7 @@
 using Batalj.Proxy.Server.Data;
-using Batalj.Proxy.Server.Models;
-using Batalj.Proxy.Server.Tunnel;
 using Batalj.Proxy.Server.Vpn;
 using Microsoft.EntityFrameworkCore;
+using Yarp.ReverseProxy.Configuration;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,48 +9,26 @@ var dbPath = Environment.GetEnvironmentVariable("DATABASE_PATH") ?? "proxy.db";
 builder.Services.AddDbContext<ProxyDbContext>(opt =>
     opt.UseSqlite($"Data Source={dbPath}"));
 
-builder.Services.AddSingleton<TunnelManager>();
+// YARP: public traffic is forwarded to the app's RPis over the VPN.
 builder.Services.AddSingleton<DockerSocketClient>();
+builder.Services.AddSingleton<VpnProxyConfigProvider>();
+builder.Services.AddSingleton<DeviceStatusService>();
+builder.Services.AddHostedService<DeviceStatusProber>();
 builder.Services.AddSingleton<VpnProvisioningService>();
 builder.Services.Configure<VpnSettings>(builder.Configuration.GetSection("Vpn"));
+builder.Services.AddReverseProxy()
+    .Services.AddSingleton<IProxyConfigProvider>(
+        sp => sp.GetRequiredService<VpnProxyConfigProvider>());
 
 var app = builder.Build();
 
-// Ensure DB is created/migrated on startup.
+// Ensure DB is created and YARP is configured from it on startup.
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ProxyDbContext>();
     db.Database.EnsureCreated();
 }
-
-app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(30) });
-
-// ─── Tunnel endpoint (legacy, replaced by VPN in a coming step) ────────────
-app.Map("/tunnel", async (HttpContext context, TunnelManager tunnelManager, ProxyDbContext db) =>
-{
-    if (!context.WebSockets.IsWebSocketRequest)
-    {
-        context.Response.StatusCode = 400;
-        return;
-    }
-
-    var token = ParseBearerToken(context);
-    if (token == null)
-    {
-        context.Response.StatusCode = 401;
-        return;
-    }
-
-    var tunnelApp = await db.Apps.FirstOrDefaultAsync(a => a.Token == token);
-    if (tunnelApp == null)
-    {
-        context.Response.StatusCode = 401;
-        return;
-    }
-
-    var webSocket = await context.WebSockets.AcceptWebSocketAsync();
-    await tunnelManager.HandleConnectionAsync(webSocket, tunnelApp, context.RequestAborted);
-});
+await app.Services.GetRequiredService<VpnProxyConfigProvider>().ReloadAsync();
 
 // ─── Admin API ─────────────────────────────────────────────────────────────
 var admin = app.MapGroup("/admin/api").AddEndpointFilter(AdminAuthFilter);
@@ -90,14 +67,14 @@ admin.MapDelete("/apps/{id:guid}", async (Guid id, VpnProvisioningService vpn) =
     return removed ? Results.NoContent() : Results.NotFound();
 });
 
-admin.MapGet("/apps/{id:guid}/devices", async (Guid id, ProxyDbContext db, TunnelManager tunnelManager) =>
+admin.MapGet("/apps/{id:guid}/devices", async (Guid id, ProxyDbContext db, DeviceStatusService deviceStatus) =>
 {
     var devices = await db.Devices
         .Where(d => d.AppId == id)
         .Select(d => new
         {
             d.Id, d.Hostname, d.LastSeen, d.CurrentVersion, d.VpnIp,
-            Connected = tunnelManager.IsConnected(d.Id)
+            Connected = deviceStatus.IsConnected(d.Id)
         })
         .ToListAsync();
 
@@ -163,43 +140,77 @@ admin.MapDelete("/apps/{appId:guid}/devices/{deviceId:guid}",
         return removed ? Results.NoContent() : Results.NotFound();
     });
 
+// Commands are sent to the device's agent directly over the VPN.
 admin.MapPost("/apps/{appId:guid}/devices/{deviceId:guid}/command",
-    async (Guid appId, Guid deviceId, SendCommandRequest req, TunnelManager tunnelManager) =>
+    async (Guid appId, Guid deviceId, SendCommandRequest req, ProxyDbContext db, DeviceStatusService deviceStatus) =>
     {
-        var sent = await tunnelManager.SendCommandAsync(deviceId, req.Command);
-        return sent ? Results.Ok() : Results.Problem("Device not connected.", statusCode: 502);
+        var target = await db.Devices
+            .Where(d => d.Id == deviceId && d.AppId == appId)
+            .Select(d => new { d.VpnIp, AppToken = d.App.Token })
+            .FirstOrDefaultAsync();
+        if (target == null) return Results.NotFound();
+
+        var (ok, result) = await deviceStatus.SendCommandAsync(
+            target.AppToken, target.VpnIp, req.Command);
+        return ok
+            ? Results.Text(result, "application/json")
+            : Results.Problem(result, statusCode: 502);
     });
 
 admin.MapPost("/apps/{appId:guid}/command",
-    async (Guid appId, SendCommandRequest req, TunnelManager tunnelManager) =>
+    async (Guid appId, SendCommandRequest req, ProxyDbContext db, DeviceStatusService deviceStatus) =>
     {
-        await tunnelManager.BroadcastCommandAsync(appId, req.Command);
-        return Results.Ok();
+        var targets = await db.Devices
+            .Where(d => d.AppId == appId)
+            .Select(d => new { d.Hostname, d.VpnIp, AppToken = d.App.Token })
+            .ToListAsync();
+
+        var results = new Dictionary<string, string>();
+        foreach (var target in targets)
+        {
+            var (ok, result) = await deviceStatus.SendCommandAsync(
+                target.AppToken, target.VpnIp, req.Command);
+            results[target.Hostname] = ok ? "sent" : $"failed: {result}";
+        }
+
+        return Results.Ok(results);
     });
 
-// ─── Public proxy (catch-all) ───────────────────────────────────────────────
-app.Use(async (context, next) =>
+// ─── Device status ingest (called by rpi-agents) ────────────────────────────
+app.MapPost("/api/device-status", async (DeviceStatusReport report, HttpContext ctx, ProxyDbContext db) =>
 {
-    if (context.Request.Path.StartsWithSegments("/admin") ||
-        context.Request.Path.StartsWithSegments("/tunnel"))
+    var token = ParseBearerToken(ctx);
+    if (token == null)
     {
-        await next();
-        return;
+        return Results.Json(new { error = "Unauthorized" }, statusCode: 401);
     }
 
-    var host = context.Request.Host.Host;
-    var tunnelManager = context.RequestServices.GetRequiredService<TunnelManager>();
-    var db = context.RequestServices.GetRequiredService<ProxyDbContext>();
-
-    var matchedApp = await db.Apps.FirstOrDefaultAsync(a => a.Domain == host);
-    if (matchedApp == null)
+    var app = await db.Apps.FirstOrDefaultAsync(a => a.Token == token);
+    if (app == null)
     {
-        await next();
-        return;
+        return Results.Json(new { error = "Unauthorized" }, statusCode: 401);
     }
 
-    await tunnelManager.ProxyRequestAsync(context, matchedApp.Id);
+    var device = !string.IsNullOrEmpty(report.WgPublicKey)
+        ? await db.Devices.FirstOrDefaultAsync(d =>
+            d.AppId == app.Id && d.WgPublicKey == report.WgPublicKey)
+        : await db.Devices.FirstOrDefaultAsync(d =>
+            d.AppId == app.Id && d.Hostname == report.Hostname);
+    if (device == null)
+    {
+        return Results.Json(new { error = "Unknown device" }, statusCode: 404);
+    }
+
+    device.LastSeen = DateTime.UtcNow;
+    if (!string.IsNullOrEmpty(report.Version)) device.CurrentVersion = report.Version;
+    if (!string.IsNullOrEmpty(report.Hostname)) device.Hostname = report.Hostname;
+    await db.SaveChangesAsync();
+
+    return Results.Ok();
 });
+
+// ─── Public forwarding to RPis (YARP) ──────────────────────────────────────
+app.MapReverseProxy();
 
 app.Run();
 
@@ -209,8 +220,7 @@ static string? ParseBearerToken(HttpContext ctx)
     var auth = ctx.Request.Headers.Authorization.ToString();
     if (auth.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
         return auth["Bearer ".Length..].Trim();
-    // Also support ?token= query param for WebSocket clients that can't set headers.
-    return ctx.Request.Query["token"].FirstOrDefault();
+    return null;
 }
 
 static bool IsAdminAuthorized(HttpContext ctx)
@@ -225,24 +235,16 @@ static bool HasAppToken(HttpContext ctx, string appToken) =>
 
 static async ValueTask<object?> AdminAuthFilter(EndpointFilterInvocationContext ctx, EndpointFilterDelegate next)
 {
-    // Endpoints that additionally accept the app token handle their own
-    // authorization after resolving the app; the admin key always passes.
     if (IsAdminAuthorized(ctx.HttpContext))
     {
         return await next(ctx);
     }
 
     // Device endpoints under /apps/{appId}/devices accept the app token.
-    if (ctx.HttpContext.Request.Method == "POST" &&
-        ctx.HttpContext.Request.Path.StartsWithSegments("/admin/api/apps") &&
-        ctx.HttpContext.Request.Path.ToString().EndsWith("/devices"))
-    {
-        return await next(ctx);
-    }
-
-    if (ctx.HttpContext.Request.Method == "DELETE" &&
-        ctx.HttpContext.Request.Path.StartsWithSegments("/admin/api/apps") &&
-        ctx.HttpContext.Request.Path.ToString().Contains("/devices/"))
+    var method = ctx.HttpContext.Request.Method;
+    var path = ctx.HttpContext.Request.Path.ToString();
+    if ((method == "POST" && path.StartsWith("/admin/api/apps") && path.EndsWith("/devices")) ||
+        (method == "DELETE" && path.StartsWith("/admin/api/apps") && path.Contains("/devices/")))
     {
         return await next(ctx);
     }
@@ -253,3 +255,4 @@ static async ValueTask<object?> AdminAuthFilter(EndpointFilterInvocationContext 
 record CreateAppRequest(string Name, string Domain);
 record RegisterDeviceRequest(string Hostname, string WgPublicKey, string? Version);
 record SendCommandRequest(string Command);
+record DeviceStatusReport(string Hostname, string? WgPublicKey, string? Version);
