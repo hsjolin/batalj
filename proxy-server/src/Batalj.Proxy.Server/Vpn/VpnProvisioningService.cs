@@ -31,6 +31,8 @@ public class VpnProvisioningService(
     IServiceScopeFactory scopeFactory,
     DockerSocketClient docker,
     IOptions<VpnSettings> options,
+    VpnProxyConfigProvider proxyConfig,
+    DeviceStatusService deviceStatus,
     ILogger<VpnProvisioningService> logger)
 {
     private readonly VpnSettings _settings = options.Value;
@@ -69,6 +71,7 @@ public class VpnProvisioningService(
 
         logger.LogInformation("Provisioned VPN {Subnet} (UDP {Port}) for app {AppName}",
             subnet, port, name);
+        await proxyConfig.ReloadAsync();
         return app;
     }
 
@@ -88,7 +91,13 @@ public class VpnProvisioningService(
         db.Apps.Remove(app);
         await db.SaveChangesAsync();
 
+        foreach (var device in app.Devices)
+        {
+            deviceStatus.MarkDisconnected(device.Id);
+        }
+
         logger.LogInformation("Deprovisioned VPN {Subnet} for app {AppName}", app.WgSubnet, app.Name);
+        await proxyConfig.ReloadAsync();
         return true;
     }
 
@@ -134,6 +143,7 @@ public class VpnProvisioningService(
 
         logger.LogInformation("Registered device {Hostname} ({VpnIp}) in app {AppName}",
             hostname, device.VpnIp, app.Name);
+        await proxyConfig.ReloadAsync();
         return (device, BuildClientConfig(app, device));
     }
 
@@ -150,6 +160,7 @@ public class VpnProvisioningService(
 
         db.Devices.Remove(device);
         await db.SaveChangesAsync();
+        deviceStatus.MarkDisconnected(device.Id);
 
         // Gateway config is re-rendered without the removed peer, which
         // revokes its access immediately. The VPN IP is freed for reuse.
@@ -158,6 +169,7 @@ public class VpnProvisioningService(
 
         logger.LogInformation("Removed device {Hostname} ({VpnIp}) from app {AppName}",
             device.Hostname, device.VpnIp, app.Name);
+        await proxyConfig.ReloadAsync();
         return true;
     }
 

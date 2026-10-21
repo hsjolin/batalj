@@ -4,8 +4,9 @@ namespace Batalj.RpiAgent;
 
 public record AgentConfig(
     ProxyConfig Proxy,
-    string LocalAppUrl = "http://localhost:7701"
-)
+    string LocalAppUrl = "http://localhost:7701",
+    string WireGuardConfigFile = "/etc/batalj/wg0.conf",
+    int AgentPort = 7710)
 {
     public static AgentConfig Load(string? path = null)
     {

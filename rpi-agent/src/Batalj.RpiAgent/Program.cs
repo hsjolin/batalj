@@ -1,31 +1,60 @@
 using Batalj.RpiAgent;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 
-var host = Host.CreateDefaultBuilder(args)
-    .ConfigureLogging(logging =>
-    {
-        logging.ClearProviders();
-        logging.AddSimpleConsole(o => o.TimestampFormat = "[HH:mm:ss] ");
-    })
-    .ConfigureServices((_, services) =>
-    {
-        var configPath = args.FirstOrDefault() ??
-                         Environment.GetEnvironmentVariable("BATALJ_CONFIG") ??
-                         "/etc/batalj/config.json";
+var configPath = args.FirstOrDefault()
+                 ?? Environment.GetEnvironmentVariable("BATALJ_CONFIG")
+                 ?? "/etc/batalj/config.json";
+var config = AgentConfig.Load(configPath);
 
-        var config = AgentConfig.Load(configPath);
-        services.AddSingleton(config);
-        services.AddSingleton<TunnelClient>();
-        services.AddHostedService<AgentHostedService>();
-    })
-    .Build();
+var builder = WebApplication.CreateBuilder(args);
 
-await host.RunAsync();
+builder.Logging.ClearProviders();
+builder.Logging.AddSimpleConsole(o => o.TimestampFormat = "[HH:mm:ss] ");
 
-// ─── Hosted service wrapper ────────────────────────────────────────────────
-public class AgentHostedService(TunnelClient client) : BackgroundService
+builder.Services.AddSingleton(config);
+builder.Services.AddHostedService<WireGuardSupervisor>();
+builder.Services.AddHostedService<StatusReporter>();
+
+var app = builder.Build();
+
+// Listen on all interfaces so the agent is reachable from the proxy
+// over the VPN. The host firewall should block other networks.
+app.Urls.Add($"http://0.0.0.0:{config.AgentPort}");
+
+app.UseMiddleware<AppTokenMiddleware>();
+
+// ─── Agent API (called by the proxy over the VPN) ──────────────────────────
+app.MapGet("/status", async () =>
 {
-    protected override Task ExecuteAsync(CancellationToken ct) => client.RunAsync(ct);
+    var containers = await SafeAsync(() => DockerManager.GetContainerStatusAsync(), new List<string>());
+    return Results.Ok(new
+    {
+        hostname = Environment.MachineName,
+        version = AgentInfo.Version,
+        localAppUrl = config.LocalAppUrl,
+        containers
+    });
+});
+
+app.MapPost("/command", async (CommandRequest req) =>
+{
+    var result = req.Command switch
+    {
+        "pull_update" => await SafeAsync(() => DockerManager.PullAndUpdateAsync(), "failed"),
+        "restart" => await SafeAsync(() => DockerManager.RestartAsync(), "failed"),
+        "status" => string.Join('\n', await SafeAsync(
+            () => DockerManager.GetContainerStatusAsync(), new List<string>())),
+        _ => $"Unknown command: {req.Command}"
+    };
+
+    return Results.Ok(new { result });
+});
+
+await app.RunAsync();
+
+static async Task<T> SafeAsync<T>(Func<Task<T>> action, T fallback)
+{
+    try { return await action(); }
+    catch { return fallback; }
 }
+
+record CommandRequest(string Command);

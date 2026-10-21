@@ -19,4 +19,10 @@ public class VpnSettings
 
     /// <summary>UDP port for the first app's gateway; each app gets base + N.</summary>
     public int ListenPortBase { get; set; } = 51820;
+
+    /// <summary>Port the Batalj webapp listens on inside an RPi.</summary>
+    public int DeviceAppPort { get; set; } = 7701;
+
+    /// <summary>Port the rpi-agent HTTP API listens on inside an RPi.</summary>
+    public int AgentPort { get; set; } = 7710;
 }

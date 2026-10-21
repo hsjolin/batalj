@@ -1,7 +1,9 @@
 {
   "proxy": {
-    "url": "wss://proxy.batalj.app/tunnel",
+    "url": "https://batalj.app",
     "token": "your-app-token-here"
   },
-  "localAppUrl": "http://localhost:7701"
+  "localAppUrl": "http://localhost:7701",
+  "wireGuardConfigFile": "/etc/batalj/wg0.conf",
+  "agentPort": 7710
 }
