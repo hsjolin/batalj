@@ -27,4 +27,7 @@ mongodb_data_dev
 *.sln
 *.sw?
 
+bin/
+obj/
+
 appsettings.local.json
