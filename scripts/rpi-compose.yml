@@ -1,0 +1,35 @@
+services:
+  mongodb:
+    image: mongo:7
+    container_name: batalj-mongodb
+    restart: unless-stopped
+    command: ["mongod", "--replSet", "batalj", "--bind_ip_all"]
+    volumes:
+      - /var/lib/batalj/mongodb:/data/db
+    ports:
+      - "27017:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    image: ghcr.io/hsjolin/batalj-backend:latest
+    container_name: batalj-backend
+    restart: unless-stopped
+    environment:
+      - PORT=7700
+      - MONGODB_URI=mongodb://mongodb:27017/?replicaSet=batalj
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+  webapp:
+    image: ghcr.io/hsjolin/batalj-webapp:latest
+    container_name: batalj-webapp
+    restart: unless-stopped
+    ports:
+      - "7701:80"
+    depends_on:
+      - backend

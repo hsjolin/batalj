@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 
@@ -43,7 +42,7 @@ public class StatusReporter(AgentConfig config, ILogger<StatusReporter> logger)
         var payload = JsonSerializer.Serialize(new
         {
             hostname = Environment.MachineName,
-            wgPublicKey = GetWireGuardPublicKey(),
+            wgPublicKey = WireGuardKeys.GetPublicKeyFromConfig(config.WireGuardConfigFile),
             version = AgentInfo.Version
         });
 
@@ -59,50 +58,6 @@ public class StatusReporter(AgentConfig config, ILogger<StatusReporter> logger)
         if (!response.IsSuccessStatusCode)
         {
             logger.LogWarning("Proxy rejected status report: {StatusCode}", (int)response.StatusCode);
-        }
-    }
-
-    /// <summary>
-    /// Derives this device's WireGuard public key from its private key
-    /// (read from the WireGuard config file). Used as stable identity so
-    /// the proxy can match the report to the right device.
-    /// </summary>
-    private string? GetWireGuardPublicKey()
-    {
-        try
-        {
-            var privateKey = File.ReadAllLines(config.WireGuardConfigFile)
-                .Select(l => l.Trim())
-                .FirstOrDefault(l => l.StartsWith("PrivateKey", StringComparison.OrdinalIgnoreCase)
-                                      && l.Contains('='));
-            if (privateKey == null) return null;
-            var key = privateKey.Split('=', 2)[1].Trim();
-
-            using var process = new Process
-            {
-                StartInfo = new ProcessStartInfo
-                {
-                    FileName = "wg",
-                    Arguments = "pubkey",
-                    RedirectStandardInput = true,
-                    RedirectStandardOutput = true,
-                    UseShellExecute = false,
-                    CreateNoWindow = true
-                }
-            };
-
-            process.Start();
-            process.StandardInput.Write(key);
-            process.StandardInput.Close();
-            var publicKey = process.StandardOutput.ReadToEnd().Trim();
-            process.WaitForExit(3000);
-
-            return process.ExitCode == 0 ? publicKey : null;
-        }
-        catch (Exception ex)
-        {
-            logger.LogDebug(ex, "Could not derive WireGuard public key");
-            return null;
         }
     }
 }

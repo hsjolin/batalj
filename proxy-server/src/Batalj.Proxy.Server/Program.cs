@@ -176,6 +176,76 @@ admin.MapPost("/apps/{appId:guid}/command",
         return Results.Ok(results);
     });
 
+// ─── Device API (called by rpi-agents over the VPN/public internet) ────────
+
+// Self-registration: an agent that boots without a WireGuard config
+// registers itself and receives everything needed to render its wg0.conf.
+app.MapPost("/api/devices/register", async (RegisterDeviceRequest req, HttpContext ctx, ProxyDbContext db, VpnProvisioningService vpn) =>
+{
+    var token = ParseBearerToken(ctx);
+    var app = token == null
+        ? null
+        : await db.Apps.FirstOrDefaultAsync(a => a.Token == token);
+    if (app == null)
+    {
+        return Results.Json(new { error = "Unauthorized" }, statusCode: 401);
+    }
+
+    if (string.IsNullOrWhiteSpace(req.Hostname) || string.IsNullOrWhiteSpace(req.WgPublicKey))
+    {
+        return Results.Json(new { error = "Hostname and WgPublicKey are required" }, statusCode: 400);
+    }
+
+    try
+    {
+        if (Convert.FromBase64String(req.WgPublicKey).Length != 32)
+        {
+            throw new FormatException();
+        }
+    }
+    catch (FormatException)
+    {
+        return Results.Json(new { error = "WgPublicKey is not a valid WireGuard public key" }, statusCode: 400);
+    }
+
+    try
+    {
+        var (device, clientConfig) = await vpn.RegisterDeviceAsync(
+            app.Id, req.Hostname, req.WgPublicKey, req.Version);
+        return Results.Ok(new { device.Id, device.Hostname, device.VpnIp, ClientConfig = clientConfig });
+    }
+    catch (InvalidOperationException ex)
+    {
+        return Results.Problem(ex.Message, statusCode: 500);
+    }
+});
+
+// Peer list: used by the agents to configure the MongoDB replica set.
+app.MapGet("/api/devices", async (HttpContext ctx, ProxyDbContext db) =>
+{
+    var token = ParseBearerToken(ctx);
+    var app = token == null
+        ? null
+        : await db.Apps.Include(a => a.Devices).FirstOrDefaultAsync(a => a.Token == token);
+    if (app == null)
+    {
+        return Results.Json(new { error = "Unauthorized" }, statusCode: 401);
+    }
+
+    // Gateway = hub VPN IP; the arbiter (if any) listens on it.
+    var gatewayIp = app.WgSubnet.Replace(".0/24", ".1");
+
+    return Results.Ok(new
+    {
+        app.WgSubnet,
+        GatewayIp = gatewayIp,
+        ArbiterVpnIp = app.Devices.Count >= 2 ? gatewayIp : null,
+        Devices = app.Devices
+            .OrderBy(d => d.VpnIp)
+            .Select(d => new { d.Hostname, d.VpnIp, d.WgPublicKey })
+    });
+});
+
 // ─── Device status ingest (called by rpi-agents) ────────────────────────────
 app.MapPost("/api/device-status", async (DeviceStatusReport report, HttpContext ctx, ProxyDbContext db) =>
 {

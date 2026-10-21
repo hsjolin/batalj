@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using Batalj.Proxy.Server.Data;
 using Batalj.Proxy.Server.Models;
 using Microsoft.EntityFrameworkCore;
@@ -86,6 +87,7 @@ public class VpnProvisioningService(
         if (app == null) return false;
 
         await TryRemoveContainerAsync(GatewayContainerName(app.Id));
+        await RemoveArbiterContainerAsync(app.Id);
         DeleteConfigDir(app.Id);
 
         db.Apps.Remove(app);
@@ -141,6 +143,13 @@ public class VpnProvisioningService(
         await WriteGatewayConfigAsync(app, app.Devices);
         await RestartGatewayAsync(app);
 
+        // Two RPis in the same customer VPN need an arbiter to elect a
+        // primary if one of them goes down.
+        if (app.Devices.Count >= 2)
+        {
+            await EnsureArbiterContainerAsync(app);
+        }
+
         logger.LogInformation("Registered device {Hostname} ({VpnIp}) in app {AppName}",
             hostname, device.VpnIp, app.Name);
         await proxyConfig.ReloadAsync();
@@ -166,6 +175,12 @@ public class VpnProvisioningService(
         // revokes its access immediately. The VPN IP is freed for reuse.
         await WriteGatewayConfigAsync(app, app.Devices);
         await RestartGatewayAsync(app);
+
+        // No arbiter needed below two devices.
+        if (app.Devices.Count < 2)
+        {
+            await RemoveArbiterContainerAsync(app.Id);
+        }
 
         logger.LogInformation("Removed device {Hostname} ({VpnIp}) from app {AppName}",
             device.Hostname, device.VpnIp, app.Name);
@@ -241,6 +256,70 @@ public class VpnProvisioningService(
             logger.LogWarning(ex, "Gateway container {Name} missing, recreating", name);
             await EnsureGatewayContainerAsync(app);
         }
+    }
+
+    // ─── Arbiter (needed when a customer has exactly two RPis) ───────────
+
+    private string ArbiterContainerName(Guid appId) => $"batalj-arb-{ShortId(appId)}";
+
+    private async Task EnsureArbiterContainerAsync(App app)
+    {
+        var name = ArbiterContainerName(app.Id);
+        // The arbiter binds the app's gateway VPN IP - unique per app,
+        // so port 27017 never collides between customers.
+        var bindIp = GatewayIp(app.WgSubnet);
+
+        try
+        {
+            var json = await docker.GetAsync($"/containers/{name}/json");
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.GetProperty("State").GetProperty("Running").GetBoolean())
+            {
+                return; // already up
+            }
+            await TryRemoveContainerAsync(name);
+        }
+        catch (InvalidOperationException)
+        {
+            // not created yet
+        }
+
+        var create = new
+        {
+            Image = _settings.ArbiterImage,
+            Cmd = new[]
+            {
+                "mongod", "--replSet", "batalj",
+                "--bind_ip", bindIp, "--port", "27017"
+            },
+            HostConfig = new
+            {
+                NetworkMode = "host",
+                RestartPolicy = new { Name = "unless-stopped" }
+            }
+        };
+
+        try
+        {
+            await docker.PostAsync($"/containers/create?name={name}", create);
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Most likely a missing image - pull it and try once more.
+            logger.LogWarning(ex, "Arbiter create failed for {Name}, pulling {Image}",
+                name, _settings.ArbiterImage);
+            await docker.PullImageAsync(_settings.ArbiterImage);
+            await docker.PostAsync($"/containers/create?name={name}", create);
+        }
+
+        await docker.PostAsync($"/containers/{name}/start");
+        logger.LogInformation("Arbiter for app {AppName} listening on {BindIp}:27017",
+            app.Name, bindIp);
+    }
+
+    private async Task RemoveArbiterContainerAsync(Guid appId)
+    {
+        await TryRemoveContainerAsync(ArbiterContainerName(appId));
     }
 
     private async Task TryRemoveContainerAsync(string name)
