@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Batalj.Proxy.Server/Batalj.Proxy.Server.csproj" />
+  </Folder>
+</Solution>

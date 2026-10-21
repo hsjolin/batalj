@@ -1,0 +1,40 @@
+Jag skulle vilja planera för en omfattande uppdatering av Batalj. Beskriver detta så utförligt jag kan nedan
+och så vill jag att du undersöker, frågar mig om du undrar något, och tar fram ett förslag på hur det kan
+implementeras.
+1. De tre olika delarna i Batalj, Webapp, backend och databasen, vill jag fortsatt ska bestå av Docker-images.
+Men, jag vill att de ska kunna deployas via webben. Antingen att vi sätter upp ett eget webbgränssnitt där
+images kan laddas ned, eller om det finns en öppen lösning för detta (Docker Hub?). Batalj ska hämtas ned till
+en Rasberry Pie genom att den hämtar ned dessa images och startar dem. Images ska också kunna updateras på
+detta sättet, kanske via ett jobb som automatiskt hämtar ner och uppdaterar webapp, backend eller mongodb om
+det finns en uppdatering klar.
+2. Det ska finnas en image (t ex. ISO) som ska kunna uppdateras med konfiguration och som sedan ska kunna
+"brännas" till ett anslutet minneskort. Konfigurationen ska innehålla information om vilka docker-images som
+ska hämtas och startas upp vid uppstart. När detta minneskort sedan sätts in i en rasberry pie så ska den boota
+ upp, ladda ned och starta upp dessa images som containrar. Konfigurationen ska också innehålla inställningar
+för webapp, backend och mongodb som behövs för att de ska fungera. Vidare ska konfigurationen innehålla en
+token och url för anslutning till en proxy. Mer information om denna i punkt 3. Bygget av ISO ska göras via ett
+ skript. Kanske ett C# Script (dotnet 10).
+3. Proxy. En server som driftas på en publik server eller i molnet. Kan bestå av någon färdig lösning (Open
+Source) eller egenutvecklad. Eller en kombination. Proxyns uppgift är att ta emot anslutningar från Rasberry
+pies och att vidarebefordra anslutningar utifrån till dessa. Som exempel, webbadressen batalj.app pekar jag mot
+ Proxyn. När jag sedan ansluter till denna adressen så vidarebefordrar proxyn requesten genom den öppna
+förbindelsen (som rasberry pie har öppnat). På så sätt behöver inte brandväggen öppnas för inkommande anrop
+till rasberry pie. Proxyn ska också stödja lastbalancering på så sätt att om batalj-appen deployas till fler än
+ en rasberry pie så ska anrop skickas till bägge. Det ska finnas ett administrationsgränssnitt i proxyn, eller
+om det är en fristående applikation. I detta administrationsgränsnitt ska det gå att se de olika anslutna
+rasberry pie-enheterna och dess status. Kanske att man också kan tvinga en uppgradering av dem och starta om
+dem. För att en rasberry pie ska kunna ansluta till proxyn så krävs det att den har rätt token (sätts vid
+installation) Tokenet har också som uppgift att särskilja appar. Så batalj har sin egna token. En token
+genereras när en "app" sätts upp i administrationsgränssnittet. Proxyn ska också ha stöd för automatiska
+SSL-certifikat, förslagsvis Let's encrypt.
+
+Det finns säkert fler saker som jag inte har tänkt på men det får vi ta efterhand. Jag vill helst att koden ska
+ vara baserad på C# och om det är nödvändigt så kan någon form av plattform användas. Det viktiga är att vi
+håller oss till Open source.
+
+Jag kom på ytterligare en viktig sak. Data som sparas i mongodb måste kunna synkroniseras mellan de olika
+   rasberry pie-enheterna. Detta är viktigt, men jag har ingen aning om hur det kan lösas på ett smidigt
+  sätt. Det kan också vara så att det kan finnas annan data som ska synkroniseras, men vi fokuserar på det
+  som sparas i mongo-db så länge.
+
+claude --resume 6976f2dd-8364-4f39-93bc-ef74287efdcd

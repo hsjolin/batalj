@@ -1,0 +1,7 @@
+{
+  "proxy": {
+    "url": "wss://proxy.batalj.app/tunnel",
+    "token": "your-app-token-here"
+  },
+  "localAppUrl": "http://localhost:7701"
+}
