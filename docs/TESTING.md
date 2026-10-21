@@ -1,0 +1,286 @@
+# Testing Guide
+
+How to test the full Batalj setup by running the **proxy on your own
+computer** and connecting a **real Raspberry Pi** over the LAN.
+
+```
+[Your computer]                    [Raspberry Pi]
+ proxy-app (dotnet or compose)     batalj-agent  ── WireGuard ──┐
+ admin API, YARP                    batalj stack  ◄─── HTTP ─────┘
+ batalj-vpn-gateway containers      (mongo, backend, webapp)
+```
+
+## Prerequisites
+
+On your computer (Linux):
+
+- Docker (your user in the `docker` group)
+- .NET 10 SDK
+- `wireguard-tools` installed (`wg --version` must work) if you run the
+  proxy with `dotnet run`. Not needed with the docker compose option.
+
+On the Raspberry Pi:
+
+- Raspberry Pi OS Lite (64-bit), SSH enabled
+- On the same LAN as your computer for this test
+
+Find your computer's LAN IP and use it throughout:
+
+```bash
+hostname -I    # pick the LAN address, e.g. 192.168.1.50
+# fallback if hostname -I is unavailable:
+ip route get 1.1.1.1 | awk '{print $7; exit}'
+```
+
+## Part 1 — Run the proxy on your computer
+
+### 1. Build the VPN gateway image (required once)
+
+```bash
+cd proxy-server
+docker compose --profile build build
+```
+
+### 2. Start the proxy
+
+**Option A — dotnet run** (recommended while developing):
+
+```bash
+cd proxy-server
+mkdir -p ~/batalj-test/wireguard
+
+export DATABASE_PATH=~/batalj-test/proxy.db
+export ASPNETCORE_URLS=http://0.0.0.0:8080
+export ADMIN_KEY=dev-admin-key
+export Vpn__PublicEndpointHost=192.168.1.50        # your LAN IP
+export Vpn__ConfigDir=$HOME/batalj-test/wireguard
+export Vpn__HostConfigDir=$HOME/batalj-test/wireguard
+
+dotnet run --project src/Batalj.Proxy.Server
+```
+
+**Option B — docker compose** (production-like):
+
+```bash
+cd proxy-server
+cp .env.example .env
+```
+
+Edit `.env`: set `PUBLIC_ENDPOINT_HOST` to your LAN IP, choose an
+**absolute** `HOST_DATA_DIR` (e.g. `/home/henrik/batalj-proxy-data`) and
+set `ADMIN_KEY`. Then:
+
+```bash
+docker compose up -d proxy-app
+```
+
+### 3. Create a customer app
+
+```bash
+curl -s -X POST http://localhost:8080/admin/api/apps \
+  -H "X-Admin-Key: dev-admin-key" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Test","domain":"test.batalj.app"}'
+```
+
+Note the response: `token`, `wgSubnet` (e.g. `10.0.1.0/24`),
+`wgListenPort` (e.g. `51821`).
+
+A gateway container should now be running:
+
+```bash
+docker ps --filter name=batalj-vpn
+ip link show wg-<first-8-chars-of-app-id>   # WireGuard interface is up
+```
+
+### 4. Open the firewall
+
+The Pi must reach your computer on the app's UDP port:
+
+```bash
+sudo ufw allow 51821/udp       # each app uses base+n, the first app is 51821
+# or with firewalld:
+sudo firewall-cmd --add-port=51821/udp
+```
+
+## Part 2 — Prepare the Raspberry Pi
+
+### Option A — manual setup (quick, good for testing)
+
+On the Pi:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y wireguard-tools
+curl -fsSL https://get.docker.com | sudo sh
+```
+
+On your computer, build the agent for the Pi and copy it over:
+
+```bash
+dotnet publish rpi-agent/src/Batalj.RpiAgent -c Release
+scp rpi-agent/src/Batalj.RpiAgent/bin/Release/net10.0/linux-arm64/publish/Batalj.RpiAgent \
+    pi@raspberrypi:/tmp/batalj-agent
+```
+
+On the Pi, install config + binary:
+
+```bash
+sudo mkdir -p /etc/batalj
+sudo tee /etc/batalj/config.json >/dev/null <<'EOF'
+{
+  "proxy": {
+    "url": "http://192.168.1.50:8080",
+    "token": "PASTE-APP-TOKEN-HERE"
+  }
+}
+EOF
+sudo chmod 600 /etc/batalj/config.json
+sudo cp /tmp/batalj-agent /usr/local/bin/batalj-agent
+sudo chmod +x /usr/local/bin/batalj-agent
+```
+
+Run it in the foreground (to see the logs) or install the systemd unit
+(also copy `rpi-agent/batalj-agent.service` from the repo):
+
+```bash
+sudo /usr/local/bin/batalj-agent /etc/batalj/config.json
+# or, with batalj-agent.service copied to the Pi:
+sudo cp batalj-agent.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now batalj-agent
+journalctl -u batalj-agent -f
+```
+
+Expected log lines on first boot:
+
+```
+No WireGuard config found, self-registering with proxy
+Registered as 10.0.1.2, WireGuard config written
+```
+
+Verify on the Pi:
+
+```bash
+sudo wg show wg0            # endpoint + handshake
+ip -4 addr show wg0         # 10.0.1.2
+ping -c 3 10.0.1.1          # the gateway on the proxy host
+```
+
+### Option B — full setup (burn an SD card)
+
+```bash
+cd scripts
+sudo dotnet run setup-rpi.cs
+```
+
+The script prompts for the proxy URL (`http://192.168.1.50:8080` for a
+LAN test) and the app token, flashes Raspberry Pi OS with everything
+preinstalled (Docker, WireGuard, agent, Batalj stack) and boots straight
+into a provisioned device.
+
+## Part 3 — Start the Batalj stack on the Pi
+
+The stack (MongoDB, backend, webapp) is what YARP forwards to
+(`<vpnIp>:7701`).
+
+**If the GHCR images are public** (see `.github/workflows/build-and-push.yml`):
+
+```bash
+# on your computer
+scp scripts/rpi-compose.yml pi@raspberrypi:/tmp/
+# on the Pi
+sudo mkdir -p /etc/batalj
+sudo cp /tmp/rpi-compose.yml /etc/batalj/docker-compose.yml
+sudo docker compose -f /etc/batalj/docker-compose.yml up -d
+```
+
+**If they are private or you just want a quick forwarding test:**
+
+```bash
+# on the Pi
+git clone https://github.com/hsjolin/batalj && cd batalj
+touch .env
+sudo docker compose up -d --build    # builds on the Pi - takes a while
+```
+
+Note: the repo's root compose runs MongoDB **without** `--replSet`, so
+replica set syncing is skipped for this mode (the agent logs a SKIP
+warning every minute — expected).
+
+## Part 4 — Verify the connection
+
+On your computer:
+
+```bash
+# Device shows up as connected (probe interval is 30 s)
+curl -s -H "X-Admin-Key: dev-admin-key" \
+  http://localhost:8080/admin/api/apps/<APP-ID>/devices
+# expect: [{"id":"...","hostname":"raspberrypi","vpnIp":"10.0.1.2","connected":true,...}]
+
+# YARP forwards to the Pi's webapp
+curl -s -H "Host: test.batalj.app" http://localhost:8080/
+# (or add "192.168.1.50 test.batalj.app" to /etc/hosts and browse
+#  http://test.batalj.app:8080)
+
+# Send a command over the VPN to the agent
+curl -s -X POST \
+  http://localhost:8080/admin/api/apps/<APP-ID>/devices/<DEVICE-ID>/command \
+  -H "X-Admin-Key: dev-admin-key" \
+  -H "Content-Type: application/json" \
+  -d '{"command":"status"}'
+```
+
+## Part 5 — Two RPis (replication and failover)
+
+Repeat Part 2 (Option A) on a second Pi with the **same app token**.
+The agent registers it as `10.0.1.3` and the proxy automatically starts
+an arbiter container (`batalj-arb-*`) on the proxy host.
+
+On either Pi, check the replica set (the stack must run with
+`--replSet`, i.e. Part 3 with `rpi-compose.yml`):
+
+```bash
+sudo docker exec batalj-mongodb mongosh --quiet --eval \
+  'rs.status().members.map(m => m.name + " = " + m.stateStr).join("\n")'
+# expect:
+# 10.0.1.2:27017 = PRIMARY
+# 10.0.1.3:27017 = SECONDARY
+# 10.0.1.1:27017 = ARBITER
+```
+
+Failover test:
+
+```bash
+# Stop the stack on the primary Pi
+sudo docker compose -f /etc/batalj/docker-compose.yml stop
+# ... after ~10 s the other Pi is elected PRIMARY (arbiter provides the majority)
+sudo docker compose -f /etc/batalj/docker-compose.yml start
+# ... it rejoins as SECONDARY
+```
+
+## Troubleshooting
+
+| Symptom | Likely cause / fix |
+|---|---|
+| `wg` not found in proxy log when creating an app | Running via `dotnet run` without `wireguard-tools` installed, or `PATH` issue. Install it, or use the compose option (the image includes it) |
+| Gateway container missing | Build it: `docker compose --profile build build` (from `proxy-server/`) |
+| No WireGuard handshake (`sudo wg show wg0` on the Pi) | UDP port blocked by the firewall, or `Vpn__PublicEndpointHost` is not reachable from the Pi (use the LAN IP, not `localhost`) |
+| Handshake OK but `connected: false` | The agent is not listening on port 7710 — check `journalctl -u batalj-agent` on the Pi (must run as root) |
+| Registration returns 401 | Wrong app token in `/etc/batalj/config.json` |
+| YARP returns 502/503 | The webapp is not running on the Pi (port 7701), or its health endpoint fails |
+| Batalj stack fails to start on the Pi | GHCR images are private by default — make them public (package settings on GitHub) or `docker login ghcr.io` on the Pi |
+| Agent logs `Replica set sync ... SKIP` every minute | MongoDB runs without `--replSet` (repo root compose). Expected in single-Pi forwarding tests |
+
+## After the test
+
+Remove the app to tear everything down cleanly:
+
+```bash
+curl -s -X DELETE http://localhost:8080/admin/api/apps/<APP-ID> \
+  -H "X-Admin-Key: dev-admin-key"
+```
+
+This stops and removes the gateway container, the arbiter container, the
+WireGuard interface and all config files. Then stop the proxy
+(`Ctrl+C` or `docker compose down`).

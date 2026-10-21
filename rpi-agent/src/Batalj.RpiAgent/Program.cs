@@ -11,8 +11,9 @@ builder.Logging.ClearProviders();
 builder.Logging.AddSimpleConsole(o => o.TimestampFormat = "[HH:mm:ss] ");
 
 builder.Services.AddSingleton(config);
-builder.Services.AddHostedService<WireGuardSupervisor>();
+builder.Services.AddHostedService<VpnSupervisor>();
 builder.Services.AddHostedService<StatusReporter>();
+builder.Services.AddHostedService<MongoSyncService>();
 
 var app = builder.Build();
 

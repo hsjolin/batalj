@@ -207,8 +207,8 @@ static async Task<string> EnsureRpiImageAsync(string cacheDir)
 static (string ProxyUrl, string Token, string LocalAppUrl) PromptAgentConfig()
 {
     Console.WriteLine();
-    var url = Prompt("Proxy WebSocket URL", "wss://proxy.batalj.app/tunnel");
-    var token = Prompt("Proxy-token (från Batalj-admin)");
+    var url = Prompt("Proxy-URL", "https://batalj.app");
+    var token = Prompt("App-token (från Batalj-admin)");
     var local = Prompt("Lokal app-URL", "http://localhost:7701");
     Console.WriteLine();
     return (url, token, local);
@@ -309,7 +309,8 @@ static async Task ConfigureBootAsync(
         Console.WriteLine("  ✓ Systemd-service kopierad");
 
         // batalj-setup.sh – actual installer, runs after network-online.target
-        File.WriteAllText(Path.Combine(mountPoint, "batalj-setup.sh"), GenerateSetupScript(rpiUsername));
+        File.WriteAllText(Path.Combine(mountPoint, "batalj-setup.sh"),
+            GenerateSetupScript(rpiUsername, File.ReadAllText(Path.Combine(repoRoot, "scripts", "rpi-compose.yml"))));
         Console.WriteLine("  ✓ batalj-setup.sh skapad");
 
         // firstrun.sh – orchestrator via systemd.run= (no network required)
@@ -385,7 +386,7 @@ static string GenerateFirstrunScript() => """
     rm -f "$BOOT/firstrun.sh" "$BOOT/batalj-setup.sh"
     """;
 
-static string GenerateSetupScript(string username) => $$"""
+static string GenerateSetupScript(string username, string composeYaml) => $$"""
     #!/bin/bash
     # Phase 2 – runs after network-online.target on first boot.
     set -e
@@ -426,6 +427,25 @@ static string GenerateSetupScript(string username) => $$"""
         echo 'DOTNET_ROOT=/usr/share/dotnet' >> /etc/environment
         rm -f /tmp/dotnet-install.sh
         echo ".NET installerat via install-script."
+    fi
+
+    # ── WireGuard ────────────────────────────────────────────────────────────
+    echo "Installerar WireGuard..."
+    apt-get update -q
+    apt-get install -y wireguard wireguard-tools
+    echo "WireGuard installerat."
+
+    # ── Batalj-stacken ────────────────────────────────────────────────────────
+    echo "Skriver Batalj-stacken (/etc/batalj/docker-compose.yml)..."
+    mkdir -p /etc/batalj
+    cat > /etc/batalj/docker-compose.yml << 'COMPOSE_EOF'
+    {{composeYaml}}
+    COMPOSE_EOF
+    echo "Startar Batalj-stacken (nedladdning av images kan ta en stund)..."
+    if docker compose -f /etc/batalj/docker-compose.yml up -d; then
+        echo "Batalj-stacken startad."
+    else
+        echo "VARNING: kunde inte starta Batalj-stacken (privata images? kö-r 'pull_update' via admin senare)."
     fi
 
     # ── Batalj agent ──────────────────────────────────────────────────────────

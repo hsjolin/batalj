@@ -43,8 +43,18 @@ public class DockerSocketClient : IDisposable
     public Task<string> PostAsync(string path, object? body = null) =>
         SendAsync(HttpMethod.Post, path, body);
 
+    public Task<string> GetAsync(string path) =>
+        SendAsync(HttpMethod.Get, path);
+
     public Task<string> DeleteAsync(string path) =>
         SendAsync(HttpMethod.Delete, path);
+
+    /// <summary>
+    /// Pulls an image. The request streams until the pull completes,
+    /// so this blocks for the duration of the download.
+    /// </summary>
+    public Task PullImageAsync(string image) =>
+        SendAsync(HttpMethod.Post, $"/images/create?fromImage={Uri.EscapeDataString(image)}");
 
     private async Task<string> SendAsync(HttpMethod method, string path, object? body = null)
     {

@@ -6,7 +6,8 @@ public record AgentConfig(
     ProxyConfig Proxy,
     string LocalAppUrl = "http://localhost:7701",
     string WireGuardConfigFile = "/etc/batalj/wg0.conf",
-    int AgentPort = 7710)
+    int AgentPort = 7710,
+    string MongoContainerName = "batalj-mongodb")
 {
     public static AgentConfig Load(string? path = null)
     {

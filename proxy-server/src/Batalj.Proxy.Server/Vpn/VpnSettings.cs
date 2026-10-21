@@ -25,4 +25,10 @@ public class VpnSettings
 
     /// <summary>Port the rpi-agent HTTP API listens on inside an RPi.</summary>
     public int AgentPort { get; set; } = 7710;
+
+    /// <summary>
+    /// MongoDB image used for the per-app arbiter, provisioned when a
+    /// customer has exactly two RPis (to avoid split-brain).
+    /// </summary>
+    public string ArbiterImage { get; set; } = "mongo:7";
 }
