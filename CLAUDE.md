@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Batalj is a competition tracking app ("The winner takes it all"). It uses a .NET 10 backend API, a React/Vite frontend, and MongoDB.
+Batalj is a competition tracking app ("The winner takes it all"). It uses a .NET 10 backend API, a React/Vite frontend, and MongoDB. The app runs on customers' Raspberry Pi devices; the public proxy ([Lingonberry](https://github.com/hsjolin/lingonberry), WireGuard VPNs + YARP) lives in its own repository. This repo contains the webapp, backend, the Raspberry Pi agent (`rpi-agent/`) and the SD card setup script (`scripts/setup-rpi.cs`).
 
 ## Development Commands
 
