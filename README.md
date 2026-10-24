@@ -10,10 +10,14 @@ point, per-customer WireGuard VPNs, load balancing and automatic updates.
 |---|---|
 | `webapp/` | React 18 + Vite frontend (React Router loaders/actions) |
 | `backend-dotnet/` | ASP.NET Core API (.NET 10) + MongoDB |
-| `proxy-server/` | Proxy: admin API, YARP forwarding, WireGuard VPN provisioning, Caddy |
 | `rpi-agent/` | Raspberry Pi agent: self-provisioning VPN, MongoDB replica set, commands |
 | `scripts/setup-rpi.cs` | SD card setup script (flashes a provisioned Raspberry Pi) |
 | `scripts/rpi-compose.yml` | The Batalj stack that runs on each Raspberry Pi |
+
+The proxy ([Lingonberry](https://github.com/hsjolin/lingonberry)) lives in
+its own repository — Batalj devices connect to it with an app token, and
+it forwards public traffic to the Raspberry Pis over per-customer
+WireGuard VPNs.
 
 ## Documentation
 

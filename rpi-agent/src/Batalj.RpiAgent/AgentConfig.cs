@@ -17,9 +17,19 @@ public record AgentConfig(
             throw new FileNotFoundException($"Config file not found: {path}");
 
         var json = File.ReadAllText(path);
-        return JsonSerializer.Deserialize<AgentConfig>(json,
+        var config = JsonSerializer.Deserialize<AgentConfig>(json,
             new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
             ?? throw new InvalidOperationException("Failed to deserialize config.");
+
+        if (string.IsNullOrWhiteSpace(config.Proxy?.Url) ||
+            string.IsNullOrWhiteSpace(config.Proxy?.Token))
+        {
+            throw new InvalidOperationException(
+                $"Config file {path} is missing proxy.url and/or proxy.token. " +
+                "Expected format: { \"proxy\": { \"url\": \"https://...\", \"token\": \"...\" } }");
+        }
+
+        return config;
     }
 }
 

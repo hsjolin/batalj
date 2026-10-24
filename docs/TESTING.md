@@ -7,10 +7,17 @@ computer** and connecting a **real Raspberry Pi** over the LAN.
 [Your computer]                    [Raspberry Pi]
  proxy-app (dotnet or compose)     batalj-agent  ── WireGuard ──┐
  admin API, YARP                    batalj stack  ◄─── HTTP ─────┘
- batalj-vpn-gateway containers      (mongo, backend, webapp)
+ lingon-vpn-gateway containers      (mongo, backend, webapp)
 ```
 
 ## Prerequisites
+
+Two checkouts side by side (the proxy lives in its own repository):
+
+```bash
+git clone https://github.com/hsjolin/batalj
+git clone https://github.com/hsjolin/lingonberry
+```
 
 On your computer (Linux):
 
@@ -37,7 +44,7 @@ ip route get 1.1.1.1 | awk '{print $7; exit}'
 ### 1. Build the VPN gateway image (required once)
 
 ```bash
-cd proxy-server
+cd ../lingonberry
 docker compose --profile build build
 ```
 
@@ -46,7 +53,7 @@ docker compose --profile build build
 **Option A — dotnet run** (recommended while developing):
 
 ```bash
-cd proxy-server
+cd ../lingonberry
 mkdir -p ~/batalj-test/wireguard
 
 export DATABASE_PATH=~/batalj-test/proxy.db
@@ -56,13 +63,23 @@ export Vpn__PublicEndpointHost=192.168.1.50        # your LAN IP
 export Vpn__ConfigDir=$HOME/batalj-test/wireguard
 export Vpn__HostConfigDir=$HOME/batalj-test/wireguard
 
-dotnet run --project src/Batalj.Proxy.Server
+# --no-launch-profile is important: launchSettings.json would otherwise
+# override ASPNETCORE_URLS and put the server on port 5249.
+dotnet run --no-launch-profile --project src/Lingonberry
+```
+
+In a second terminal, confirm the proxy is up before continuing:
+
+```bash
+curl -s -w "\nHTTP %{http_code}\n" \
+  -H "X-Admin-Key: dev-admin-key" http://localhost:8080/admin/api/apps
+# expect: [] and HTTP 200
 ```
 
 **Option B — docker compose** (production-like):
 
 ```bash
-cd proxy-server
+cd ../lingonberry
 cp .env.example .env
 ```
 
@@ -89,7 +106,7 @@ Note the response: `token`, `wgSubnet` (e.g. `10.0.1.0/24`),
 A gateway container should now be running:
 
 ```bash
-docker ps --filter name=batalj-vpn
+docker ps --filter name=lingon-vpn
 ip link show wg-<first-8-chars-of-app-id>   # WireGuard interface is up
 ```
 
@@ -115,9 +132,11 @@ sudo apt-get install -y wireguard-tools
 curl -fsSL https://get.docker.com | sudo sh
 ```
 
-On your computer, build the agent for the Pi and copy it over:
+On your computer, build the agent for the Pi and copy it over
+(from the **batalj** repo):
 
 ```bash
+cd ../batalj
 dotnet publish rpi-agent/src/Batalj.RpiAgent -c Release
 scp rpi-agent/src/Batalj.RpiAgent/bin/Release/net10.0/linux-arm64/publish/Batalj.RpiAgent \
     pi@raspberrypi:/tmp/batalj-agent
@@ -184,6 +203,20 @@ into a provisioned device.
 The stack (MongoDB, backend, webapp) is what YARP forwards to
 (`<vpnIp>:7701`).
 
+Docker was installed in Part 2. If you get `docker: command not found`:
+
+```bash
+uname -m                          # must be aarch64 (64-bit OS)
+curl -fsSL https://get.docker.com | sudo sh
+sudo docker --version
+```
+
+With Option B (burned SD card), Docker is installed by the first-boot
+service and may simply not be finished yet — check
+`systemctl status batalj-setup.service` and `/var/log/batalj-setup.log`.
+Run `docker` with `sudo`, or add your user to the docker group
+(`sudo usermod -aG docker $USER`, log out/in afterwards).
+
 **If the GHCR images are public** (see `.github/workflows/build-and-push.yml`):
 
 ```bash
@@ -235,7 +268,7 @@ curl -s -X POST \
 
 Repeat Part 2 (Option A) on a second Pi with the **same app token**.
 The agent registers it as `10.0.1.3` and the proxy automatically starts
-an arbiter container (`batalj-arb-*`) on the proxy host.
+an arbiter container (`lingon-arb-*`) on the proxy host.
 
 On either Pi, check the replica set (the stack must run with
 `--replSet`, i.e. Part 3 with `rpi-compose.yml`):
@@ -263,13 +296,17 @@ sudo docker compose -f /etc/batalj/docker-compose.yml start
 
 | Symptom | Likely cause / fix |
 |---|---|
+| `curl` returns no output at all | Nothing is listening on the port. If you used `dotnet run`, add `--no-launch-profile` — otherwise `launchSettings.json` overrides `ASPNETCORE_URLS` and the server ends up on port 5249. Always use `curl -w "%{http_code}"` to see what actually happened |
 | `wg` not found in proxy log when creating an app | Running via `dotnet run` without `wireguard-tools` installed, or `PATH` issue. Install it, or use the compose option (the image includes it) |
-| Gateway container missing | Build it: `docker compose --profile build build` (from `proxy-server/`) |
+| Gateway container missing | Build it: `docker compose --profile build build` (from the lingonberry checkout) |
 | No WireGuard handshake (`sudo wg show wg0` on the Pi) | UDP port blocked by the firewall, or `Vpn__PublicEndpointHost` is not reachable from the Pi (use the LAN IP, not `localhost`) |
 | Handshake OK but `connected: false` | The agent is not listening on port 7710 — check `journalctl -u batalj-agent` on the Pi (must run as root) |
 | Registration returns 401 | Wrong app token in `/etc/batalj/config.json` |
 | YARP returns 502/503 | The webapp is not running on the Pi (port 7701), or its health endpoint fails |
 | Batalj stack fails to start on the Pi | GHCR images are private by default — make them public (package settings on GitHub) or `docker login ghcr.io` on the Pi |
+| `docker: command not found` on the Pi | The Part 2 install step was skipped or (Option B) the first-boot installer hasn't finished — see Part 3. Note that a 64-bit OS is required: `uname -m` must show `aarch64` |
+| Option B: `batalj-setup.service` failed with `Could not resolve host` | DNS was not up yet when the first-boot installer ran. Just restart it once the network works: `sudo systemctl restart batalj-setup.service`. New burns wait for DNS and retry automatically |
+| Option B: `sqv returned an error code ... SHA1 is not considered secure` | Old burns installed .NET from Microsoft's apt repo, whose signatures newer Debian/RPi OS policy rejects. Current burns don't install .NET at all (the agent is self-contained) — re-burn, or complete the remaining steps manually (WireGuard, stack, agent) and disable the service |
 | Agent logs `Replica set sync ... SKIP` every minute | MongoDB runs without `--replSet` (repo root compose). Expected in single-Pi forwarding tests |
 
 ## After the test

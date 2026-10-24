@@ -50,7 +50,7 @@ await ConfigureBootAsync(
 
 PrintSuccess("\n✓ Klar! Sätt i USB-minnet i din Raspberry Pi och starta.");
 Console.WriteLine("  - Koppla in ethernet – internet krävs under första uppstart.");
-Console.WriteLine("  - Vid första boot installeras Docker och .NET 10 automatiskt.");
+Console.WriteLine("  - Vid första boot installeras Docker, WireGuard, Batalj-stacken och agenten automatiskt.");
 Console.WriteLine("  - Batalj-agenten startar automatiskt när installationen är klar.");
 Console.WriteLine("  - Logg: /var/log/batalj-setup.log\n");
 
@@ -357,7 +357,7 @@ static string GenerateFirstrunScript() => """
 
     cat > /etc/systemd/system/batalj-setup.service << 'EOF'
     [Unit]
-    Description=Batalj First-Boot Setup (installs Docker, .NET, agent)
+    Description=Batalj First-Boot Setup (installs Docker, WireGuard, Batalj stack, agent)
     After=network-online.target
     Wants=network-online.target
     ConditionPathExists=/usr/local/bin/batalj-setup.sh
@@ -366,6 +366,8 @@ static string GenerateFirstrunScript() => """
     Type=oneshot
     ExecStart=/usr/local/bin/batalj-setup.sh
     RemainAfterExit=yes
+    Restart=on-failure
+    RestartSec=30s
     StandardOutput=journal+console
     StandardError=journal+console
 
@@ -394,6 +396,17 @@ static string GenerateSetupScript(string username, string composeYaml) => $$"""
     exec > >(tee -a /var/log/batalj-setup.log) 2>&1
     echo "[$(date '+%F %T')] === Batalj First-Boot Setup ==="
 
+    # network-online.target kan nås innan DNS faktiskt fungerar - vänta
+    # ordentligt innan installationen börjar (upp till 10 minuter).
+    echo "Väntar på nätverk/DNS..."
+    for i in $(seq 1 60); do
+        if curl -fsS --max-time 5 https://get.docker.com -o /dev/null 2>/dev/null; then
+            echo "Nätverk klart."
+            break
+        fi
+        sleep 10
+    done
+
     BOOT=/boot/firmware
 
     # ── Docker ────────────────────────────────────────────────────────────────
@@ -405,29 +418,11 @@ static string GenerateSetupScript(string username, string composeYaml) => $$"""
     usermod -aG docker {{username}}
     echo "Docker installerat."
 
-    # ── .NET 10 ───────────────────────────────────────────────────────────────
-    echo "Installerar .NET 10..."
-    install_dotnet_via_apt() {
-        wget -q https://packages.microsoft.com/config/debian/12/packages-microsoft-prod.deb \
-             -O /tmp/packages-microsoft-prod.deb
-        dpkg -i /tmp/packages-microsoft-prod.deb
-        rm -f /tmp/packages-microsoft-prod.deb
-        apt-get update -q
-        apt-get install -y dotnet-runtime-10.0
-    }
-
-    if install_dotnet_via_apt 2>/dev/null; then
-        echo ".NET installerat via apt."
-    else
-        echo ".NET apt-installation misslyckades, använder install-script..."
-        curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
-        chmod +x /tmp/dotnet-install.sh
-        /tmp/dotnet-install.sh --channel 10.0 --runtime dotnet --install-dir /usr/share/dotnet
-        ln -sf /usr/share/dotnet/dotnet /usr/local/bin/dotnet
-        echo 'DOTNET_ROOT=/usr/share/dotnet' >> /etc/environment
-        rm -f /tmp/dotnet-install.sh
-        echo ".NET installerat via install-script."
-    fi
+    # ── .NET ─────────────────────────────────────────────────────────────────
+    # Behövs inte: agenten är en self-contained single-file-binär och
+    # resten (MongoDB, backend, webapp) kör i Docker. Microsofts apt-repo
+    # installeras därför inte - dess SignRelease-signaturer avvisas dessutom
+    # av nyare Debian/RPi OS-policy (SHA-1 ej tillåtet).
 
     # ── WireGuard ────────────────────────────────────────────────────────────
     echo "Installerar WireGuard..."
@@ -592,4 +587,4 @@ static void PrintSuccess(string msg)
 internal partial class AppJsonContext : JsonSerializerContext { }
 
 internal record AgentConfigJson(ProxyConfig proxy, string localAppUrl);
-internal record ProxyConfig (string proxyUrl, string token);
+internal record ProxyConfig (string url, string token);
