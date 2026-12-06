@@ -50,23 +50,18 @@ docker compose --profile build build
 
 ### 2. Start the proxy
 
-**Option A — dotnet run** (recommended while developing):
+**Option A — dotnet run** (recommended while developing, via the bundled
+start script which sets all env vars and refuses to start without
+`ADMIN_KEY`):
 
 ```bash
 cd ../lingonberry
-mkdir -p ~/lingonberry-test/wireguard
-
-export DATABASE_PATH=~/lingonberry-test/proxy.db
-export ASPNETCORE_URLS=http://0.0.0.0:8080
-export ADMIN_KEY=dev-admin-key
-export Vpn__PublicEndpointHost=192.168.1.50        # your LAN IP
-export Vpn__ConfigDir=$HOME/lingonberry-test/wireguard
-export Vpn__HostConfigDir=$HOME/lingonberry-test/wireguard
-
-# --no-launch-profile is important: launchSettings.json would otherwise
-# override ASPNETCORE_URLS and put the server on port 5249.
-dotnet run --no-launch-profile --project src/Lingonberry
+ADMIN_KEY=dev-admin-key PUBLIC_ENDPOINT_HOST=<ditt-LAN-IP> ./start-dev.sh
+# listens on http://0.0.0.0:8080, data in ~/lingonberry-test/
 ```
+
+(`wireguard-tools` must be installed on your computer in this mode:
+`wg --version` — the Docker image includes it, a host install does not.)
 
 In a second terminal, confirm the proxy is up before continuing:
 
