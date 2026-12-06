@@ -54,14 +54,14 @@ docker compose --profile build build
 
 ```bash
 cd ../lingonberry
-mkdir -p ~/batalj-test/wireguard
+mkdir -p ~/lingonberry-test/wireguard
 
-export DATABASE_PATH=~/batalj-test/proxy.db
+export DATABASE_PATH=~/lingonberry-test/proxy.db
 export ASPNETCORE_URLS=http://0.0.0.0:8080
 export ADMIN_KEY=dev-admin-key
 export Vpn__PublicEndpointHost=192.168.1.50        # your LAN IP
-export Vpn__ConfigDir=$HOME/batalj-test/wireguard
-export Vpn__HostConfigDir=$HOME/batalj-test/wireguard
+export Vpn__ConfigDir=$HOME/lingonberry-test/wireguard
+export Vpn__HostConfigDir=$HOME/lingonberry-test/wireguard
 
 # --no-launch-profile is important: launchSettings.json would otherwise
 # override ASPNETCORE_URLS and put the server on port 5249.
@@ -84,7 +84,7 @@ cp .env.example .env
 ```
 
 Edit `.env`: set `PUBLIC_ENDPOINT_HOST` to your LAN IP, choose an
-**absolute** `HOST_DATA_DIR` (e.g. `/home/henrik/batalj-proxy-data`) and
+**absolute** `HOST_DATA_DIR` (e.g. `/home/henrik/lingonberry-data`) and
 set `ADMIN_KEY`. Then:
 
 ```bash
@@ -195,15 +195,32 @@ sudo dotnet run setup-rpi.cs
 
 The script prompts for the proxy URL (`http://192.168.1.50:8080` for a
 LAN test) and the app token, flashes Raspberry Pi OS with everything
-preinstalled (Docker, WireGuard, agent, Batalj stack) and boots straight
+preinstalled (Docker, WireGuard, MongoDB, agent) and boots straight
 into a provisioned device.
 
-## Part 3 — Start the Batalj stack on the Pi
+## Part 3 — Upload the deployment to the proxy
 
-The stack (MongoDB, backend, webapp) is what YARP forwards to
-(`<vpnIp>:7701`).
+The SD card setup installs only the base platform: Docker, WireGuard,
+MongoDB (with `--replSet batalj`) and the agent. **Apps are deployed over
+the VPN**: the proxy holds a compose YAML per app and the agents fetch
+and apply it once connected.
 
-Docker was installed in Part 2. If you get `docker: command not found`:
+After creating the app (Part 1), upload the Batalj deployment:
+
+```bash
+curl -s -X PUT \
+  http://localhost:8080/admin/api/apps/<APP-ID>/deployment \
+  -H "X-Admin-Key: dev-admin-key" \
+  --data-binary @scripts/batalj-deployment.yml
+# expect: {"hash":"..."}
+```
+
+`scripts/batalj-deployment.yml` pulls the backend and webapp images from
+GHCR and connects them to the base MongoDB. Nothing to do on the Pi —
+when the agent connects (Part 2), it fetches this deployment within a
+minute and runs `docker compose up -d` itself.
+
+If Docker is missing on the Pi (`docker: command not found`):
 
 ```bash
 uname -m                          # must be aarch64 (64-bit OS)
@@ -216,30 +233,6 @@ service and may simply not be finished yet — check
 `systemctl status batalj-setup.service` and `/var/log/batalj-setup.log`.
 Run `docker` with `sudo`, or add your user to the docker group
 (`sudo usermod -aG docker $USER`, log out/in afterwards).
-
-**If the GHCR images are public** (see `.github/workflows/build-and-push.yml`):
-
-```bash
-# on your computer
-scp scripts/rpi-compose.yml pi@raspberrypi:/tmp/
-# on the Pi
-sudo mkdir -p /etc/batalj
-sudo cp /tmp/rpi-compose.yml /etc/batalj/docker-compose.yml
-sudo docker compose -f /etc/batalj/docker-compose.yml up -d
-```
-
-**If they are private or you just want a quick forwarding test:**
-
-```bash
-# on the Pi
-git clone https://github.com/hsjolin/batalj && cd batalj
-touch .env
-sudo docker compose up -d --build    # builds on the Pi - takes a while
-```
-
-Note: the repo's root compose runs MongoDB **without** `--replSet`, so
-replica set syncing is skipped for this mode (the agent logs a SKIP
-warning every minute — expected).
 
 ## Part 4 — Verify the connection
 
@@ -271,7 +264,7 @@ The agent registers it as `10.0.1.3` and the proxy automatically starts
 an arbiter container (`lingon-arb-*`) on the proxy host.
 
 On either Pi, check the replica set (the stack must run with
-`--replSet`, i.e. Part 3 with `rpi-compose.yml`):
+`--replSet`, i.e. the MongoDB installed by the setup in Part 2):
 
 ```bash
 sudo docker exec batalj-mongodb mongosh --quiet --eval \
@@ -303,7 +296,7 @@ sudo docker compose -f /etc/batalj/docker-compose.yml start
 | Handshake OK but `connected: false` | The agent is not listening on port 7710 — check `journalctl -u batalj-agent` on the Pi (must run as root) |
 | Registration returns 401 | Wrong app token in `/etc/batalj/config.json` |
 | YARP returns 502/503 | The webapp is not running on the Pi (port 7701), or its health endpoint fails |
-| Batalj stack fails to start on the Pi | GHCR images are private by default — make them public (package settings on GitHub) or `docker login ghcr.io` on the Pi |
+| App containers never appear on the Pi | GHCR images are private by default — make them public (package settings on GitHub), or check the agent log (`journalctl -u batalj-agent`); the deployment is applied automatically |
 | `docker: command not found` on the Pi | The Part 2 install step was skipped or (Option B) the first-boot installer hasn't finished — see Part 3. Note that a 64-bit OS is required: `uname -m` must show `aarch64` |
 | Option B: `batalj-setup.service` failed with `Could not resolve host` | DNS was not up yet when the first-boot installer ran. Just restart it once the network works: `sudo systemctl restart batalj-setup.service`. New burns wait for DNS and retry automatically |
 | Option B: `sqv returned an error code ... SHA1 is not considered secure` | Old burns installed .NET from Microsoft's apt repo, whose signatures newer Debian/RPi OS policy rejects. Current burns don't install .NET at all (the agent is self-contained) — re-burn, or complete the remaining steps manually (WireGuard, stack, agent) and disable the service |

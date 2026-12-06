@@ -7,7 +7,9 @@ public record AgentConfig(
     string LocalAppUrl = "http://localhost:7701",
     string WireGuardConfigFile = "/etc/batalj/wg0.conf",
     int AgentPort = 7710,
-    string MongoContainerName = "batalj-mongodb")
+    string MongoContainerName = "batalj-mongodb",
+    string BaseComposeFile = "/etc/batalj/base/docker-compose.yml",
+    string DeploymentComposeFile = "/etc/batalj/deployment/docker-compose.yml")
 {
     public static AgentConfig Load(string? path = null)
     {

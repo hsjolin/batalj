@@ -50,7 +50,8 @@ await ConfigureBootAsync(
 
 PrintSuccess("\n✓ Klar! Sätt i USB-minnet i din Raspberry Pi och starta.");
 Console.WriteLine("  - Koppla in ethernet – internet krävs under första uppstart.");
-Console.WriteLine("  - Vid första boot installeras Docker, WireGuard, Batalj-stacken och agenten automatiskt.");
+Console.WriteLine("  - Vid första boot installeras Docker, WireGuard, MongoDB och agenten automatiskt.");
+Console.WriteLine("  - Apparna (backend, webapp) hämtas automatiskt från proxyn när VPN-anslutningen är upprättad.");
 Console.WriteLine("  - Batalj-agenten startar automatiskt när installationen är klar.");
 Console.WriteLine("  - Logg: /var/log/batalj-setup.log\n");
 
@@ -310,7 +311,7 @@ static async Task ConfigureBootAsync(
 
         // batalj-setup.sh – actual installer, runs after network-online.target
         File.WriteAllText(Path.Combine(mountPoint, "batalj-setup.sh"),
-            GenerateSetupScript(rpiUsername, File.ReadAllText(Path.Combine(repoRoot, "scripts", "rpi-compose.yml"))));
+            GenerateSetupScript(rpiUsername));
         Console.WriteLine("  ✓ batalj-setup.sh skapad");
 
         // firstrun.sh – orchestrator via systemd.run= (no network required)
@@ -357,7 +358,7 @@ static string GenerateFirstrunScript() => """
 
     cat > /etc/systemd/system/batalj-setup.service << 'EOF'
     [Unit]
-    Description=Batalj First-Boot Setup (installs Docker, WireGuard, Batalj stack, agent)
+    Description=Batalj First-Boot Setup (installs Docker, WireGuard, MongoDB, agent)
     After=network-online.target
     Wants=network-online.target
     ConditionPathExists=/usr/local/bin/batalj-setup.sh
@@ -388,9 +389,12 @@ static string GenerateFirstrunScript() => """
     rm -f "$BOOT/firstrun.sh" "$BOOT/batalj-setup.sh"
     """;
 
-static string GenerateSetupScript(string username, string composeYaml) => $$"""
+static string GenerateSetupScript(string username) => $$"""
     #!/bin/bash
     # Phase 2 – runs after network-online.target on first boot.
+    # Installs Docker, WireGuard, MongoDB (base platform) and the agent.
+    # Apps are NOT deployed here - the agent fetches them from the proxy
+    # once the VPN connection is up.
     set -e
 
     exec > >(tee -a /var/log/batalj-setup.log) 2>&1
@@ -430,17 +434,33 @@ static string GenerateSetupScript(string username, string composeYaml) => $$"""
     apt-get install -y wireguard wireguard-tools
     echo "WireGuard installerat."
 
-    # ── Batalj-stacken ────────────────────────────────────────────────────────
-    echo "Skriver Batalj-stacken (/etc/batalj/docker-compose.yml)..."
-    mkdir -p /etc/batalj
-    cat > /etc/batalj/docker-compose.yml << 'COMPOSE_EOF'
-    {{composeYaml}}
+    # ── Basplattform: MongoDB ──────────────────────────────────────────────────
+    # Setup-skriptet installerar enbart VPN + proxyanslutning + MongoDB.
+    # Apparna (backend, webapp, ...) deployas av agenten när den hunnit
+    # ansluta till proxyn - proxyn talar om vilka appar som ska köras.
+    echo "Startar MongoDB (basplattform)..."
+    mkdir -p /etc/batalj/base /var/lib/batalj/mongodb
+    cat > /etc/batalj/base/docker-compose.yml << 'COMPOSE_EOF'
+    services:
+      mongodb:
+        image: mongo:7
+        container_name: batalj-mongodb
+        restart: unless-stopped
+        command: ["mongod", "--replSet", "batalj", "--bind_ip_all"]
+        volumes:
+          - /var/lib/batalj/mongodb:/data/db
+        ports:
+          - "27017:27017"
+        healthcheck:
+          test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+          interval: 10s
+          timeout: 5s
+          retries: 5
     COMPOSE_EOF
-    echo "Startar Batalj-stacken (nedladdning av images kan ta en stund)..."
-    if docker compose -f /etc/batalj/docker-compose.yml up -d; then
-        echo "Batalj-stacken startad."
+    if docker compose -f /etc/batalj/base/docker-compose.yml up -d; then
+        echo "MongoDB startad."
     else
-        echo "VARNING: kunde inte starta Batalj-stacken (privata images? kö-r 'pull_update' via admin senare)."
+        echo "VARNING: kunde inte starta MongoDB (kör 'docker compose -f /etc/batalj/base/docker-compose.yml up -d' manuellt senare)."
     fi
 
     # ── Batalj agent ──────────────────────────────────────────────────────────
