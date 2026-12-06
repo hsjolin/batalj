@@ -101,45 +101,22 @@ public class DeploymentService(AgentConfig config, ILogger<DeploymentService> lo
             ? (await File.ReadAllTextAsync(HashFile)).Trim()
             : null;
 
-        if (hash == currentHash && !force)
-        {
-            return "";
-        }
-
         if (hash == currentHash)
         {
-            logger.LogInformation("Forced deployment sync (pull_update)");
-        }
-        else
-        {
-            logger.LogInformation("New deployment detected (hash {Hash}), applying", hash);
+            return force ? "Deployment unchanged since last sync." : "";
         }
 
-        var result = await ApplyDeploymentAsync(yaml);
+        logger.LogInformation("New deployment detected (hash {Hash}), applying", hash);
 
-        if (result.failed)
-        {
-            // Do NOT store the hash: the next cycle (or a pull_update)
-            // will retry the apply automatically.
-            logger.LogWarning("Deployment apply failed, will retry on next cycle:\n{Output}", result.output);
-            return force ? $"Deployment apply failed: {result.output}" : "";
-        }
-
-        await File.WriteAllTextAsync(HashFile, hash ?? "");
-        return $"Deployment applied (hash {hash}).";
-    }
-
-    private async Task<(bool failed, string output)> ApplyDeploymentAsync(string yaml)
-    {
         var dir = Path.GetDirectoryName(config.DeploymentComposeFile);
         if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
 
         await File.WriteAllTextAsync(config.DeploymentComposeFile, yaml);
 
-        // Pull first for clearer logs, then bring the stack up.
         var output = await DockerManager.PullAndUpdateAsync(config.DeploymentComposeFile);
-        var failed = output.Contains("ERROR");
-        logger.LogInformation("Deployment apply:\n{Output}", output);
-        return (failed, output);
+        logger.LogInformation("Deployment applied:\n{Output}", output);
+
+        await File.WriteAllTextAsync(HashFile, hash ?? "");
+        return $"Deployment applied (hash {hash}).";
     }
 }
