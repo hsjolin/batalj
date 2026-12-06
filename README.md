@@ -12,7 +12,7 @@ point, per-customer WireGuard VPNs, load balancing and automatic updates.
 | `backend-dotnet/` | ASP.NET Core API (.NET 10) + MongoDB |
 | `rpi-agent/` | Raspberry Pi agent: self-provisioning VPN, MongoDB replica set, commands |
 | `scripts/setup-rpi.cs` | SD card setup script (flashes a provisioned Raspberry Pi) |
-| `scripts/rpi-compose.yml` | The Batalj stack that runs on each Raspberry Pi |
+| `scripts/batalj-deployment.yml` | Deployment YAML to upload to the proxy for Batalj apps |
 
 The proxy ([Lingonberry](https://github.com/hsjolin/lingonberry)) lives in
 its own repository — Batalj devices connect to it with an app token, and

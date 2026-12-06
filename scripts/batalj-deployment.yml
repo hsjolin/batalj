@@ -1,0 +1,26 @@
+# Batalj deployment - upload to the proxy for a Batalj app:
+#   curl -X PUT http://<proxy>:8080/admin/api/apps/<APP-ID>/deployment \
+#     -H "X-Admin-Key: <KEY>" --data-binary @scripts/batalj-deployment.yml
+#
+# Runs on top of the base platform (MongoDB) that the SD card setup
+# installs on each Raspberry Pi. The agents fetch and apply this file
+# automatically once the VPN connection is up.
+services:
+  backend:
+    image: ghcr.io/hsjolin/batalj-backend:latest
+    container_name: batalj-backend
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      - PORT=7700
+      - MONGODB_URI=mongodb://host.docker.internal:27017/?replicaSet=batalj
+
+  webapp:
+    image: ghcr.io/hsjolin/batalj-webapp:latest
+    container_name: batalj-webapp
+    restart: unless-stopped
+    ports:
+      - "7701:80"
+    depends_on:
+      - backend
